@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="Group39" default="default" basedir=".">
+    <description>Builds, tests, and runs the Group39 SDAMS application.</description>
+    <import file="nbproject/build-impl.xml"/>
+</project>

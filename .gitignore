@@ -1,0 +1,10 @@
+# NetBeans / Java build output
+/build/
+/dist/
+/nbproject/private/
+/*.class
+*.class
+
+# IDE files
+/.idea/
+*.iml
