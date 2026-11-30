@@ -1,4 +1,15 @@
 package group39.model;
 
-// Person D — shared base class.
-// Implement according to section 17.1 of SDAMS team agreement v1.2.
+public abstract class BaseRecord {
+    private final String id;
+    
+    protected BaseRecord(String id){
+        this.id = id;
+    }
+    
+    public final String getId(){
+        return id;
+    }
+    
+    public abstract String toFileLine();
+}

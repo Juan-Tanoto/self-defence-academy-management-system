@@ -1,1 +1,2 @@
 userId|username|password|fullName|role|phone|email|discipline|status|createdDate
+ADM999|testadmin|test123|Test Administrator|ADMINISTRATOR|0123456789|test@example.com|-|ACTIVE|2026-11-16
