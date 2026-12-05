@@ -1,0 +1,2 @@
+ratingId|studentId|instructorId|classId|score|comment|ratingDate
+RAT001|STU001|INS001|CLS001|5|Very clear teaching|2026-11-04
