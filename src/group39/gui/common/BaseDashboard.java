@@ -10,124 +10,103 @@ package group39.gui.common;
  */
 import group39.model.User;
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 
 /**
  * Shared abstract base window for all role dashboards in SDAMS.
- * Subclasses call addMenuItem() in their constructor to register role-specific panels.
  */
 public abstract class BaseDashboard extends JFrame {
 
-    protected final User currentUser;
-    private final JPanel sidebarPanel;
-    private final JPanel contentPanel;
-    private final CardLayout cardLayout;
-    private boolean firstPanelAdded = false;
+    private final User user;
+    private final JPanel menuPanel = new JPanel();
+    private final JPanel contentPanel = new JPanel(new BorderLayout());
 
-    protected BaseDashboard(String title, User currentUser) {
-        this.currentUser = currentUser;
+    protected BaseDashboard(User user) {
+        this.user = user;
+        String role = user.getRole().getDisplayName();
 
-        setTitle("SDAMS — " + title);
+        setTitle("SDAMS - " + role + " - " + user.getFullName());
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1000, 650);
         setMinimumSize(new Dimension(850, 550));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
-        // Top header bar
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        headerPanel.setBackground(new Color(45, 52, 64));
+        // Header bar
+        JPanel top = new JPanel(new BorderLayout());
+        top.setBackground(new Color(45, 52, 64));
+        top.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
 
-        JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 18));
-        titleLabel.setForeground(Color.WHITE);
-        headerPanel.add(titleLabel, BorderLayout.WEST);
+        JLabel heading = new JLabel("SDAMS  |  " + role + " Dashboard");
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
+        heading.setForeground(Color.WHITE);
+        top.add(heading, BorderLayout.WEST);
 
-        JPanel userPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
-        userPanel.setOpaque(false);
+        JPanel rightHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        rightHeader.setOpaque(false);
 
-        // Replace with currentUser.getName() if User.java exposes a name getter
-        String userText = currentUser == null ? "Guest" : currentUser.getClass().getSimpleName();
-        JLabel userLabel = new JLabel("Logged in: " + userText);
+        JLabel userLabel = new JLabel(user.getFullName());
         userLabel.setForeground(Color.WHITE);
 
         JButton logoutButton = new JButton("Logout");
-        logoutButton.addActionListener(e -> onLogout());
+        logoutButton.addActionListener(event -> onLogout());
 
-        userPanel.add(userLabel);
-        userPanel.add(logoutButton);
-        headerPanel.add(userPanel, BorderLayout.EAST);
+        rightHeader.add(userLabel);
+        rightHeader.add(logoutButton);
+        top.add(rightHeader, BorderLayout.EAST);
+        add(top, BorderLayout.NORTH);
 
-        add(headerPanel, BorderLayout.NORTH);
+        // Sidebar menu
+        menuPanel.setLayout(new BoxLayout(menuPanel, BoxLayout.Y_AXIS));
+        menuPanel.setBorder(BorderFactory.createEmptyBorder(12, 10, 12, 10));
+        menuPanel.setPreferredSize(new Dimension(220, 0));
+        menuPanel.setBackground(new Color(240, 242, 245));
+        add(menuPanel, BorderLayout.WEST);
 
-        // Left navigation sidebar
-        JPanel sidebarWrapper = new JPanel(new BorderLayout());
-        sidebarWrapper.setPreferredSize(new Dimension(220, 0));
-        sidebarWrapper.setBorder(BorderFactory.createEmptyBorder(12, 10, 12, 10));
-        sidebarWrapper.setBackground(new Color(240, 242, 245));
-
-        sidebarPanel = new JPanel(new GridLayout(0, 1, 0, 8));
-        sidebarPanel.setOpaque(false);
-        sidebarWrapper.add(sidebarPanel, BorderLayout.NORTH);
-
-        add(sidebarWrapper, BorderLayout.WEST);
-
-        // Center content area (switches panels via CardLayout)
-        cardLayout = new CardLayout();
-        contentPanel = new JPanel(cardLayout);
+        // Center content area
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         add(contentPanel, BorderLayout.CENTER);
     }
 
-    /**
-     * Adds a navigation button to the sidebar and links it to the given panel.
-     */
-    protected final void addMenuItem(String label, JPanel panel) {
-        contentPanel.add(panel, label);
+    protected final void addMenuItem(String label, Supplier<? extends JPanel> panelFactory) {
+        JButton button = new JButton(label);
+        button.setAlignmentX(LEFT_ALIGNMENT);
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        button.setFocusPainted(false);
+        button.addActionListener(event -> showPanel(panelFactory.get()));
 
-        JButton navButton = new JButton(label);
-        navButton.setFocusPainted(false);
-        navButton.addActionListener(e -> showPanel(label));
-        sidebarPanel.add(navButton);
+        menuPanel.add(button);
+        menuPanel.add(Box.createVerticalStrut(8));
 
-        if (!firstPanelAdded) {
-            cardLayout.show(contentPanel, label);
-            firstPanelAdded = true;
+        if (menuPanel.getComponentCount() == 2) {
+            showPanel(panelFactory.get());
         }
-
-        sidebarPanel.revalidate();
-        sidebarPanel.repaint();
     }
 
-    /**
-     * Switches the active center view to the panel registered under the given label.
-     */
-    protected final void showPanel(String label) {
-        cardLayout.show(contentPanel, label);
+    private void showPanel(JPanel panel) {
+        contentPanel.removeAll();
+        contentPanel.add(panel, BorderLayout.CENTER);
+        contentPanel.revalidate();
+        contentPanel.repaint();
     }
 
-    /**
-     * Handles logout. Once LoginFrame is implemented, open new LoginFrame().setVisible(true) here.
-     */
+    protected final User getUser() {
+        return user;
+    }
+
     protected void onLogout() {
-        int choice = JOptionPane.showConfirmDialog(
-                this,
-                "Are you sure you want to log out?",
-                "Confirm Logout",
-                JOptionPane.YES_NO_OPTION
-        );
-        if (choice == JOptionPane.YES_OPTION) {
+        if (Dialogs.confirm(this, "Are you sure you want to log out?")) {
             dispose();
         }
     }
