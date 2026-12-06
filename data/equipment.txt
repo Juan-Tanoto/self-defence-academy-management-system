@@ -1,0 +1,9 @@
+equipmentId|name|category|quantity|minStock|condition|location|lastUpdated
+EQP001|Training Mat 2m|MAT|30|10|GOOD|Store Room|2026-11-08
+EQP002|Heavy Punching Bag|PUNCHING_BAG|6|4|GOOD|Dojo B|2026-11-02
+EQP003|Boxing Gloves 12oz|GLOVES|8|15|FAIR|Store Room|2026-11-05
+EQP004|Karate Gi (Size M)|UNIFORM|0|5|GOOD|Store Room|2026-11-07
+EQP005|Sparring Headgear|PROTECTIVE_GEAR|12|6|DAMAGED|Dojo C|2026-11-06
+EQP006|Shin Guards|PROTECTIVE_GEAR|20|8|GOOD|Dojo C|2026-11-04
+EQP007|Focus Mitts|GLOVES|14|6|GOOD|Dojo A|2026-11-03
+EQP008|Judo Belt Set|OTHER|25|10|GOOD|Store Room|2026-11-01
