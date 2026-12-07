@@ -138,10 +138,11 @@ public class AttendanceRecord extends BaseRecord {
 
     // ----- helpers -----
 
+    /** Validator (D) already rejects empty text, '|' and line breaks. "-" is refused because files use it for "empty". */
     private static String requireId(String value, String label) {
         String text = Validator.requireText(label, value, 1, 50);
-        if (text.contains("\n") || text.contains("\r") || text.equals("-")) {
-            throw new IllegalArgumentException(label + " must be a valid ID on one line.");
+        if (text.equals("-")) {
+            throw new IllegalArgumentException(label + " must be a valid ID.");
         }
         return text;
     }

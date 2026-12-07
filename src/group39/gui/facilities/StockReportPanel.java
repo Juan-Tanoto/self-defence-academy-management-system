@@ -1,6 +1,5 @@
 package group39.gui.facilities;
 
-import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
@@ -56,11 +55,11 @@ public class StockReportPanel extends BaseCrudPanel {
         secondRow.add(new JLabel("Category:"));
         secondRow.add(categoryCombo);
         secondRow.add(restockOnly);
-        getFilterBar().setLayout(new GridLayout(2, 1));
-        getFilterBar().add(firstRow);
-        getFilterBar().add(secondRow);
-        getFooterBar().setLayout(new BorderLayout());
-        getFooterBar().add(summaryLabel);
+        JPanel filters = new JPanel(new GridLayout(2, 1));
+        filters.add(firstRow);
+        filters.add(secondRow);
+        AttendanceUi.addUnderFilterBar(getFilterBar(), filters);
+        AttendanceUi.addToFooterBar(getFooterBar(), summaryLabel);
 
         // Row colours and fixed column widths with a horizontal scroll bar
         StockRowRenderer.install(getTable(), STATUS_COLUMN);

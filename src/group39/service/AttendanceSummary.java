@@ -12,14 +12,16 @@ public final class AttendanceSummary {
     private final String name;
     private final LocalDate classDate;      // class summaries only
     private final String instructorName;    // class summaries only
-    private final int registered;           // class summaries only; -1 for student summaries
+    private final boolean classSummary;     // true = one class, false = one student
+    private final int registered;           // class summaries only; 0 for student summaries
     private final int notRecorded;          // class summaries only
     private final int present;
     private final int late;
     private final int absent;
 
-    private AttendanceSummary(String id, String name, LocalDate classDate, String instructorName,
+    private AttendanceSummary(boolean classSummary, String id, String name, LocalDate classDate, String instructorName,
                               int registered, int notRecorded, int present, int late, int absent) {
+        this.classSummary = classSummary;
         this.id = id;
         if (name == null) {
             this.name = "";
@@ -41,13 +43,13 @@ public final class AttendanceSummary {
 
     /** Creates the summary of one student. */
     public static AttendanceSummary forStudent(String studentId, String studentName, int present, int late, int absent) {
-        return new AttendanceSummary(studentId, studentName, null, "", -1, 0, present, late, absent);
+        return new AttendanceSummary(false, studentId, studentName, null, "", 0, 0, present, late, absent);
     }
 
     /** Creates the summary of one class. */
     public static AttendanceSummary forClass(String classId, String className, LocalDate classDate, String instructorName,
                                              int registered, int notRecorded, int present, int late, int absent) {
-        return new AttendanceSummary(classId, className, classDate, instructorName,
+        return new AttendanceSummary(true, classId, className, classDate, instructorName,
                 registered, notRecorded, present, late, absent);
     }
 
@@ -70,14 +72,11 @@ public final class AttendanceSummary {
     }
 
     public boolean isClassSummary() {
-        return registered >= 0;
+        return classSummary;
     }
 
     /** Number of registered students; 0 for a student summary. */
     public int getRegistered() {
-        if (registered < 0) {
-            return 0;
-        }
         return registered;
     }
 

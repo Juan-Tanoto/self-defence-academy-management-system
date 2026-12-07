@@ -111,16 +111,10 @@ public class AttendanceService {
     // Manage Class Attendance
     // =====================================================================
 
-    /** Team rule #19 plus the PDF: the class must have finished before attendance is taken. */
-    public static boolean isRecordable(TrainingClass trainingClass, LocalDate today) {
-        if (today == null) {
-            return false;
-        }
-        LocalDateTime now = LocalDateTime.of(today, DateUtil.now().toLocalTime());
-        return isRecordableAt(trainingClass, now);
-    }
-
-    /** True when the class is AVAILABLE and its end (date + end time) is not after the given time. */
+    /**
+     * Team rule #19 plus the PDF ("after the class takes place"): true when the class is AVAILABLE
+     * and its end (date + end time) is not after the given time. Callers pass DateUtil.now().
+     */
     public static boolean isRecordableAt(TrainingClass trainingClass, LocalDateTime time) {
         if (trainingClass == null || time == null) {
             return false;
@@ -137,10 +131,10 @@ public class AttendanceService {
 
     /** Classes that can have attendance recorded, newest first. */
     public List<TrainingClass> getRecordableClasses() {
-        LocalDate today = DateUtil.today();
+        LocalDateTime now = DateUtil.now();
         List<TrainingClass> result = new ArrayList<>();
         for (TrainingClass trainingClass : new ClassService().getAllClasses()) {
-            if (isRecordable(trainingClass, today)) {
+            if (isRecordableAt(trainingClass, now)) {
                 result.add(trainingClass);
             }
         }
@@ -212,12 +206,9 @@ public class AttendanceService {
         if (trainingClass.getStatus() == ClassStatus.CANCELLED) {
             throw new IllegalArgumentException("Attendance cannot be recorded for a cancelled class.");
         }
-        if (trainingClass.getDate().isAfter(DateUtil.today())) {
-            throw new IllegalArgumentException("Attendance can only be recorded on or after the class date ("
-                    + DateUtil.formatDate(trainingClass.getDate()) + ").");
-        }
-        if (!isRecordable(trainingClass, DateUtil.today())) {
-            throw new IllegalArgumentException("Attendance can only be recorded after the class has ended.");
+        if (!isRecordableAt(trainingClass, DateUtil.now())) {
+            throw new IllegalArgumentException("Attendance can only be recorded after the class has ended ("
+                    + DateUtil.formatDate(trainingClass.getDate()) + " " + DateUtil.formatTime(trainingClass.getEndTime()) + ").");
         }
         boolean onRoster = false;
         for (Booking booking : new BookingService().getActivePaidBookingsByClass(cleanClassId)) {
@@ -268,7 +259,7 @@ public class AttendanceService {
             throw new IllegalArgumentException("Attendance record " + id + " was not found.");
         }
         TrainingClass trainingClass = new ClassService().findById(target.getClassId());
-        if (!isRecordable(trainingClass, DateUtil.today())) {
+        if (!isRecordableAt(trainingClass, DateUtil.now())) {
             throw new IllegalArgumentException("Attendance can only be updated for a completed, available class.");
         }
         target.setStatus(status);
@@ -287,7 +278,7 @@ public class AttendanceService {
     public int markAllUnrecordedAsPresent(String classId, String officerId) {
         requireOfficer(officerId);
         TrainingClass trainingClass = new ClassService().findById(requireValue(classId, "Class"));
-        if (!isRecordable(trainingClass, DateUtil.today())) {
+        if (!isRecordableAt(trainingClass, DateUtil.now())) {
             throw new IllegalArgumentException("Attendance can only be recorded after the class has ended.");
         }
         int count = 0;
@@ -544,10 +535,11 @@ public class AttendanceService {
         return value;
     }
 
+    /** Validator (D) already rejects empty text, '|' and line breaks. "-" is refused because files use it for "empty". */
     private static String requireValue(String value, String label) {
         String text = Validator.requireText(label, value, 1, 50);
-        if (text.contains("\n") || text.contains("\r") || text.equals("-")) {
-            throw new IllegalArgumentException(label + " must be a valid ID on one line.");
+        if (text.equals("-")) {
+            throw new IllegalArgumentException(label + " must be a valid ID.");
         }
         return text;
     }
