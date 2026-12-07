@@ -1,21 +1,7 @@
 package group39.gui.attendance;
 
-import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.awt.Window;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
@@ -29,15 +15,11 @@ import group39.service.RosterEntry;
 /**
  * Modal form used by Manage Class Attendance for both Add (record) and Update (correct).
  * The student and class are read-only; only status and remarks can be edited.
+ * The layout is made with the NetBeans GUI Builder (AttendanceFormDialog.form, "Design" tab).
  * The dialog stays open when saving fails, so the officer can fix the input.
  */
-public final class AttendanceFormDialog extends JDialog {
+public final class AttendanceFormDialog extends javax.swing.JDialog {
 
-    private static final Font FONT = new Font("SansSerif", Font.PLAIN, 14);
-
-    private final JComboBox<AttendanceStatus> statusCombo = new JComboBox<>(AttendanceStatus.values());
-    private final JTextArea remarksArea = new JTextArea(4, 30);
-    private final JLabel counterLabel = new JLabel();
     private final TrainingClass trainingClass;
     private final RosterEntry student;
     private final String officerId;
@@ -48,20 +30,10 @@ public final class AttendanceFormDialog extends JDialog {
         this.trainingClass = trainingClass;
         this.student = student;
         this.officerId = officerId;
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
+        initComponents();   // made by the GUI Builder
+        showStartValues();
 
-        // Start values: PRESENT for a new record, the saved values for an update
-        AttendanceRecord existing = student.getRecord();
-        if (existing == null) {
-            statusCombo.setSelectedItem(AttendanceStatus.PRESENT);
-        } else {
-            statusCombo.setSelectedItem(existing.getStatus());
-            remarksArea.setText(existing.getRemarks());
-        }
-        remarksArea.setLineWrap(true);
-        remarksArea.setWrapStyleWord(true);
-        remarksArea.setFont(FONT);
-        // Anonymous class: Swing calls these three methods whenever the remarks text changes
+        // OOP: anonymous class - Swing calls these three methods whenever the remarks text changes
         remarksArea.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent event) {
@@ -80,33 +52,6 @@ public final class AttendanceFormDialog extends JDialog {
         });
         updateCounter();
 
-        // Form fields
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(12, 12, 6, 12));
-        GridBagConstraints constraints = new GridBagConstraints();
-        constraints.insets = new Insets(4, 4, 4, 4);
-        constraints.anchor = GridBagConstraints.WEST;
-        String studentText = student.getStudentId() + AttendanceUi.SEP + student.getStudentName();
-        addRow(form, constraints, 0, "Class:", new JLabel(AttendanceUi.classLabel(trainingClass)));
-        addRow(form, constraints, 1, "Student:", new JLabel(studentText));
-        addRow(form, constraints, 2, "Status:", statusCombo);
-        addRow(form, constraints, 3, "Remarks (optional):", new JScrollPane(remarksArea));
-        constraints.gridx = 1;
-        constraints.gridy = 4;
-        form.add(counterLabel, constraints);
-
-        // Buttons
-        JButton saveButton = new JButton("Save");
-        JButton cancelButton = new JButton("Cancel");
-        saveButton.addActionListener(event -> onSave());
-        cancelButton.addActionListener(event -> dispose());
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.add(saveButton);
-        buttons.add(cancelButton);
-
-        setLayout(new BorderLayout());
-        add(form, BorderLayout.CENTER);
-        add(buttons, BorderLayout.SOUTH);
         getRootPane().setDefaultButton(saveButton);
         AttendanceUi.applyStandardFont(this);
         pack();
@@ -128,7 +73,142 @@ public final class AttendanceFormDialog extends JDialog {
         return dialog.saved;
     }
 
-    private void onSave() {
+    /** Start values: PRESENT for a new record, the saved values for an update. */
+    private void showStartValues() {
+        classValueLabel.setText(AttendanceUi.classLabel(trainingClass));
+        studentValueLabel.setText(student.getStudentId() + AttendanceUi.SEP + student.getStudentName());
+        AttendanceRecord existing = student.getRecord();
+        if (existing == null) {
+            statusCombo.setSelectedItem(AttendanceStatus.PRESENT);
+        } else {
+            statusCombo.setSelectedItem(existing.getStatus());
+            remarksArea.setText(existing.getRemarks());
+        }
+    }
+
+    private void updateCounter() {
+        counterLabel.setText(remarksArea.getText().trim().length() + " / " + AttendanceService.MAX_REMARKS_LENGTH
+                + " characters");
+    }
+
+    private static String titleFor(RosterEntry student) {
+        if (student.isRecorded()) {
+            return "Update Attendance";
+        }
+        return "Record Attendance";
+    }
+
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        classLabel = new javax.swing.JLabel();
+        classValueLabel = new javax.swing.JLabel();
+        studentLabel = new javax.swing.JLabel();
+        studentValueLabel = new javax.swing.JLabel();
+        statusLabel = new javax.swing.JLabel();
+        statusCombo = new javax.swing.JComboBox<>();
+        remarksLabel = new javax.swing.JLabel();
+        remarksScrollPane = new javax.swing.JScrollPane();
+        remarksArea = new javax.swing.JTextArea();
+        counterLabel = new javax.swing.JLabel();
+        saveButton = new javax.swing.JButton();
+        cancelButton = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+
+        classLabel.setText("Class:");
+
+        classValueLabel.setText("-");
+
+        studentLabel.setText("Student:");
+
+        studentValueLabel.setText("-");
+
+        statusLabel.setText("Status:");
+
+        statusCombo.setModel(new javax.swing.DefaultComboBoxModel<>(AttendanceStatus.values()));
+
+        remarksLabel.setText("Remarks (optional):");
+
+        remarksArea.setColumns(30);
+        remarksArea.setLineWrap(true);
+        remarksArea.setRows(4);
+        remarksArea.setWrapStyleWord(true);
+        remarksScrollPane.setViewportView(remarksArea);
+
+        counterLabel.setText("0 / 100 characters");
+
+        saveButton.setText("Save");
+        saveButton.addActionListener(this::saveButtonActionPerformed);
+
+        cancelButton.setText("Cancel");
+        cancelButton.addActionListener(this::cancelButtonActionPerformed);
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(classLabel)
+                            .addComponent(studentLabel)
+                            .addComponent(statusLabel)
+                            .addComponent(remarksLabel))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(classValueLabel)
+                            .addComponent(studentValueLabel)
+                            .addComponent(statusCombo, javax.swing.GroupLayout.PREFERRED_SIZE, 160, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(remarksScrollPane, javax.swing.GroupLayout.DEFAULT_SIZE, 340, Short.MAX_VALUE)
+                            .addComponent(counterLabel)))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(saveButton)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(cancelButton)))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(classLabel)
+                    .addComponent(classValueLabel))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(studentLabel)
+                    .addComponent(studentValueLabel))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(statusLabel)
+                    .addComponent(statusCombo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(remarksLabel)
+                    .addComponent(remarksScrollPane, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(counterLabel)
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(saveButton)
+                    .addComponent(cancelButton))
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void saveButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveButtonActionPerformed
         String remarks = remarksArea.getText().trim();
         AttendanceStatus status = (AttendanceStatus) statusCombo.getSelectedItem();
         if (status == null) {
@@ -149,31 +229,24 @@ public final class AttendanceFormDialog extends JDialog {
         } catch (RuntimeException ex) {
             Dialogs.error(this, "Unexpected error: " + ex.getMessage());
         }
-    }
+    }//GEN-LAST:event_saveButtonActionPerformed
 
-    private void updateCounter() {
-        counterLabel.setText(remarksArea.getText().trim().length() + " / " + AttendanceService.MAX_REMARKS_LENGTH
-                + " characters");
-    }
+    private void cancelButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cancelButtonActionPerformed
+        dispose();
+    }//GEN-LAST:event_cancelButtonActionPerformed
 
-    private static String titleFor(RosterEntry student) {
-        if (student.isRecorded()) {
-            return "Update Attendance";
-        }
-        return "Record Attendance";
-    }
-
-    /** One form row: the label in column 0 and the input in column 1. */
-    private static void addRow(JPanel form, GridBagConstraints constraints, int row, String label, Component field) {
-        constraints.gridx = 0;
-        constraints.gridy = row;
-        constraints.anchor = GridBagConstraints.NORTHWEST;
-        JLabel labelComponent = new JLabel(label);
-        labelComponent.setFont(FONT);
-        form.add(labelComponent, constraints);
-        constraints.gridx = 1;
-        constraints.anchor = GridBagConstraints.WEST;
-        field.setFont(FONT);
-        form.add(field, constraints);
-    }
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton cancelButton;
+    private javax.swing.JLabel classLabel;
+    private javax.swing.JLabel classValueLabel;
+    private javax.swing.JLabel counterLabel;
+    private javax.swing.JTextArea remarksArea;
+    private javax.swing.JLabel remarksLabel;
+    private javax.swing.JScrollPane remarksScrollPane;
+    private javax.swing.JButton saveButton;
+    private javax.swing.JComboBox<AttendanceStatus> statusCombo;
+    private javax.swing.JLabel statusLabel;
+    private javax.swing.JLabel studentLabel;
+    private javax.swing.JLabel studentValueLabel;
+    // End of variables declaration//GEN-END:variables
 }

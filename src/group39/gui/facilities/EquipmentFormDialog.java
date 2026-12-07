@@ -1,20 +1,7 @@
 package group39.gui.facilities;
 
-import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.GridBagConstraints;
-import java.awt.GridBagLayout;
-import java.awt.Insets;
 import java.awt.Window;
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import group39.gui.attendance.AttendanceUi;
 import group39.gui.common.Dialogs;
@@ -26,74 +13,19 @@ import group39.util.Validator;
 
 /**
  * Modal form for adding or updating one equipment item. "Last Updated" is filled in automatically.
+ * The layout is made with the NetBeans GUI Builder (EquipmentFormDialog.form, "Design" tab).
  * The dialog stays open when saving fails, so the officer can fix the input.
  */
-public final class EquipmentFormDialog extends JDialog {
+public final class EquipmentFormDialog extends javax.swing.JDialog {
 
-    private static final Font FONT = new Font("SansSerif", Font.PLAIN, 14);
-
-    private final JTextField nameField = new JTextField(24);
-    private final JComboBox<EquipmentCategory> categoryCombo = new JComboBox<>(EquipmentCategory.values());
-    private final JTextField quantityField = new JTextField(8);
-    private final JTextField minStockField = new JTextField(8);
-    private final JComboBox<EquipmentCondition> conditionCombo = new JComboBox<>(EquipmentCondition.values());
-    private final JTextField locationField = new JTextField(20);
     private final Equipment existing;   // null = Add, otherwise the item being updated
     private boolean saved;
 
     private EquipmentFormDialog(Window owner, String title, Equipment existing) {
         super(owner, title, ModalityType.APPLICATION_MODAL);
         this.existing = existing;
-        setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-
-        // Start values: empty for Add, the saved values for Update
-        if (existing == null) {
-            categoryCombo.setSelectedIndex(-1);   // must be chosen explicitly
-            conditionCombo.setSelectedItem(EquipmentCondition.GOOD);
-        } else {
-            nameField.setText(existing.getName());
-            categoryCombo.setSelectedItem(existing.getCategory());
-            quantityField.setText(String.valueOf(existing.getQuantity()));
-            minStockField.setText(String.valueOf(existing.getMinStock()));
-            conditionCombo.setSelectedItem(existing.getCondition());
-            locationField.setText(existing.getLocation());
-        }
-
-        // Form fields (the Equipment ID row is shown only when updating)
-        JPanel form = new JPanel(new GridBagLayout());
-        form.setBorder(BorderFactory.createEmptyBorder(12, 12, 6, 12));
-        GridBagConstraints constraints = new GridBagConstraints();
-        constraints.insets = new Insets(4, 4, 4, 4);
-        constraints.anchor = GridBagConstraints.WEST;
-        int row = 0;
-        if (existing != null) {
-            addRow(form, constraints, row, "Equipment ID:", new JLabel(existing.getId()));
-            row++;
-        }
-        addRow(form, constraints, row, "Name (2-50):", nameField);
-        row++;
-        addRow(form, constraints, row, "Category:", categoryCombo);
-        row++;
-        addRow(form, constraints, row, "Quantity:", quantityField);
-        row++;
-        addRow(form, constraints, row, "Min Stock:", minStockField);
-        row++;
-        addRow(form, constraints, row, "Condition:", conditionCombo);
-        row++;
-        addRow(form, constraints, row, "Location (2-30):", locationField);
-
-        // Buttons
-        JButton saveButton = new JButton("Save");
-        JButton cancelButton = new JButton("Cancel");
-        saveButton.addActionListener(event -> onSave());
-        cancelButton.addActionListener(event -> dispose());
-        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        buttons.add(saveButton);
-        buttons.add(cancelButton);
-
-        setLayout(new BorderLayout());
-        add(form, BorderLayout.CENTER);
-        add(buttons, BorderLayout.SOUTH);
+        initComponents();   // made by the GUI Builder
+        showStartValues();
         getRootPane().setDefaultButton(saveButton);
         AttendanceUi.applyStandardFont(this);
         pack();
@@ -116,6 +48,24 @@ public final class EquipmentFormDialog extends JDialog {
         return dialog.saved;
     }
 
+    /** Start values: empty for Add, the saved values for Update. The Equipment ID row is shown only for Update. */
+    private void showStartValues() {
+        if (existing == null) {
+            idLabel.setVisible(false);
+            idValueLabel.setVisible(false);
+            categoryCombo.setSelectedIndex(-1);   // must be chosen explicitly
+            conditionCombo.setSelectedItem(EquipmentCondition.GOOD);
+        } else {
+            idValueLabel.setText(existing.getId());
+            nameField.setText(existing.getName());
+            categoryCombo.setSelectedItem(existing.getCategory());
+            quantityField.setText(String.valueOf(existing.getQuantity()));
+            minStockField.setText(String.valueOf(existing.getMinStock()));
+            conditionCombo.setSelectedItem(existing.getCondition());
+            locationField.setText(existing.getLocation());
+        }
+    }
+
     /** Parses a whole number 0-99999 typed by the user; throws a ready-to-show message otherwise. */
     static int parseAmount(String text, String label) {
         String value = "";
@@ -132,7 +82,142 @@ public final class EquipmentFormDialog extends JDialog {
         return Integer.parseInt(value);
     }
 
-    private void onSave() {
+    /**
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify this code. The content of this method is always
+     * regenerated by the Form Editor.
+     */
+    @SuppressWarnings("unchecked")
+    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    private void initComponents() {
+
+        idLabel = new javax.swing.JLabel();
+        idValueLabel = new javax.swing.JLabel();
+        nameLabel = new javax.swing.JLabel();
+        nameField = new javax.swing.JTextField();
+        categoryLabel = new javax.swing.JLabel();
+        categoryCombo = new javax.swing.JComboBox<>();
+        quantityLabel = new javax.swing.JLabel();
+        quantityField = new javax.swing.JTextField();
+        minStockLabel = new javax.swing.JLabel();
+        minStockField = new javax.swing.JTextField();
+        conditionLabel = new javax.swing.JLabel();
+        conditionCombo = new javax.swing.JComboBox<>();
+        locationLabel = new javax.swing.JLabel();
+        locationField = new javax.swing.JTextField();
+        saveButton = new javax.swing.JButton();
+        cancelButton = new javax.swing.JButton();
+
+        setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+
+        idLabel.setText("Equipment ID:");
+
+        idValueLabel.setText("-");
+
+        nameLabel.setText("Name (2-50):");
+
+        nameField.setColumns(24);
+
+        categoryLabel.setText("Category:");
+
+        categoryCombo.setModel(new javax.swing.DefaultComboBoxModel<>(EquipmentCategory.values()));
+
+        quantityLabel.setText("Quantity:");
+
+        quantityField.setColumns(8);
+
+        minStockLabel.setText("Min Stock:");
+
+        minStockField.setColumns(8);
+
+        conditionLabel.setText("Condition:");
+
+        conditionCombo.setModel(new javax.swing.DefaultComboBoxModel<>(EquipmentCondition.values()));
+
+        locationLabel.setText("Location (2-30):");
+
+        locationField.setColumns(20);
+
+        saveButton.setText("Save");
+        saveButton.addActionListener(this::saveButtonActionPerformed);
+
+        cancelButton.setText("Cancel");
+        cancelButton.addActionListener(this::cancelButtonActionPerformed);
+
+        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
+        getContentPane().setLayout(layout);
+        layout.setHorizontalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(idLabel)
+                            .addComponent(nameLabel)
+                            .addComponent(categoryLabel)
+                            .addComponent(quantityLabel)
+                            .addComponent(minStockLabel)
+                            .addComponent(conditionLabel)
+                            .addComponent(locationLabel))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                            .addComponent(idValueLabel)
+                            .addComponent(nameField, javax.swing.GroupLayout.DEFAULT_SIZE, 280, Short.MAX_VALUE)
+                            .addComponent(categoryCombo, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(quantityField, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(minStockField, javax.swing.GroupLayout.PREFERRED_SIZE, 90, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(conditionCombo, javax.swing.GroupLayout.PREFERRED_SIZE, 180, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(locationField, javax.swing.GroupLayout.DEFAULT_SIZE, 280, Short.MAX_VALUE)))
+                    .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
+                        .addGap(0, 0, Short.MAX_VALUE)
+                        .addComponent(saveButton)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(cancelButton)))
+                .addContainerGap())
+        );
+        layout.setVerticalGroup(
+            layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            .addGroup(layout.createSequentialGroup()
+                .addContainerGap()
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(idLabel)
+                    .addComponent(idValueLabel))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(nameLabel)
+                    .addComponent(nameField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(categoryLabel)
+                    .addComponent(categoryCombo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(quantityLabel)
+                    .addComponent(quantityField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(minStockLabel)
+                    .addComponent(minStockField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(conditionLabel)
+                    .addComponent(conditionCombo, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(locationLabel)
+                    .addComponent(locationField, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(18, 18, 18)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(saveButton)
+                    .addComponent(cancelButton))
+                .addContainerGap())
+        );
+
+        pack();
+    }// </editor-fold>//GEN-END:initComponents
+
+    private void saveButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_saveButtonActionPerformed
         try {
             String name = EquipmentService.validateName(nameField.getText());
             EquipmentCategory category = (EquipmentCategory) categoryCombo.getSelectedItem();
@@ -160,17 +245,28 @@ public final class EquipmentFormDialog extends JDialog {
         } catch (RuntimeException ex) {
             Dialogs.error(this, "Unexpected error: " + ex.getMessage());
         }
-    }
+    }//GEN-LAST:event_saveButtonActionPerformed
 
-    /** One form row: the label in column 0 and the input in column 1. */
-    private static void addRow(JPanel form, GridBagConstraints constraints, int row, String label, Component field) {
-        constraints.gridx = 0;
-        constraints.gridy = row;
-        JLabel labelComponent = new JLabel(label);
-        labelComponent.setFont(FONT);
-        form.add(labelComponent, constraints);
-        constraints.gridx = 1;
-        field.setFont(FONT);
-        form.add(field, constraints);
-    }
+    private void cancelButtonActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_cancelButtonActionPerformed
+        dispose();
+    }//GEN-LAST:event_cancelButtonActionPerformed
+
+    // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton cancelButton;
+    private javax.swing.JComboBox<EquipmentCategory> categoryCombo;
+    private javax.swing.JLabel categoryLabel;
+    private javax.swing.JComboBox<EquipmentCondition> conditionCombo;
+    private javax.swing.JLabel conditionLabel;
+    private javax.swing.JLabel idLabel;
+    private javax.swing.JLabel idValueLabel;
+    private javax.swing.JTextField locationField;
+    private javax.swing.JLabel locationLabel;
+    private javax.swing.JTextField minStockField;
+    private javax.swing.JLabel minStockLabel;
+    private javax.swing.JTextField nameField;
+    private javax.swing.JLabel nameLabel;
+    private javax.swing.JTextField quantityField;
+    private javax.swing.JLabel quantityLabel;
+    private javax.swing.JButton saveButton;
+    // End of variables declaration//GEN-END:variables
 }

@@ -58,9 +58,8 @@ public class AttendanceRecordsPanel extends BaseCrudPanel {
         addFilter(filters, "Discipline:", disciplineCombo);
         addFilter(filters, "From (yyyy-MM-dd):", fromField);
         addFilter(filters, "To (yyyy-MM-dd):", toField);
-        getFilterBar().setLayout(new BorderLayout());
-        getFilterBar().add(filters, BorderLayout.CENTER);
-        getFooterBar().add(countLabel);
+        AttendanceUi.addUnderFilterBar(getFilterBar(), filters);
+        AttendanceUi.addToFooterBar(getFooterBar(), countLabel);
 
         // Fixed column widths with a horizontal scroll bar
         getTable().setAutoResizeMode(JTable.AUTO_RESIZE_OFF);

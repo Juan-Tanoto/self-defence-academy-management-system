@@ -4,6 +4,7 @@ import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JTable;
 import group39.gui.attendance.AttendanceUi;
 import group39.gui.common.BaseCrudPanel;
@@ -36,9 +37,10 @@ public class EquipmentInventoryPanel extends BaseCrudPanel {
         for (int i = 0; i < COLUMNS.length; i++) {
             getTable().getColumnModel().getColumn(i).setPreferredWidth(135);
         }
-        getFooterBar().setLayout(new GridLayout(2, 1));
-        getFooterBar().add(countLabel);
-        getFooterBar().add(new JLabel("   Yellow = low stock, pink = out of stock."));
+        JPanel info = new JPanel(new GridLayout(2, 1));
+        info.add(countLabel);
+        info.add(new JLabel("Yellow = low stock, pink = out of stock."));
+        AttendanceUi.addToFooterBar(getFooterBar(), info);
 
         AttendanceUi.applyStandardFont(this);
         refresh();   // last statement of the constructor (team agreement 17.3)
@@ -68,12 +70,9 @@ public class EquipmentInventoryPanel extends BaseCrudPanel {
         }
     }
 
+    /** The base class only calls this when a row is selected. */
     @Override
     protected void onUpdate(String selectedId) {
-        if (selectedId == null) {
-            Dialogs.error(this, "Please select an equipment item first.");
-            return;
-        }
         Equipment existing = service.findById(selectedId);
         if (existing == null) {
             Dialogs.error(this, "Equipment " + selectedId + " was not found.");
@@ -87,13 +86,9 @@ public class EquipmentInventoryPanel extends BaseCrudPanel {
         }
     }
 
-    /** The base class has already asked "Are you sure you want to delete this record?". */
+    /** The base class only calls this when a row is selected and the user answered Yes to "Are you sure...?". */
     @Override
     protected void onDelete(String selectedId) {
-        if (selectedId == null) {
-            Dialogs.error(this, "Please select an equipment item first.");
-            return;
-        }
         try {
             service.delete(selectedId);
             Dialogs.success(this, "Equipment deleted successfully.");

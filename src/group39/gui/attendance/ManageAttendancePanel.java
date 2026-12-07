@@ -55,20 +55,18 @@ public class ManageAttendancePanel extends BaseCrudPanel {
         classCombo.addActionListener(event -> refresh());
         markAllButton.addActionListener(event -> markAllPresent());
 
-        JPanel classRow = new JPanel(new BorderLayout(6, 0));
-        classRow.add(new JLabel("Class:"), BorderLayout.WEST);
-        classRow.add(classCombo, BorderLayout.CENTER);
-        getFilterBar().setLayout(new BorderLayout(0, 4));
-        getFilterBar().add(classRow, BorderLayout.NORTH);
-        getFilterBar().add(markAllButton, BorderLayout.SOUTH);
+        JPanel classArea = new JPanel(new BorderLayout(6, 4));
+        classArea.add(new JLabel("Class:"), BorderLayout.WEST);
+        classArea.add(classCombo, BorderLayout.CENTER);
+        classArea.add(markAllButton, BorderLayout.SOUTH);
+        AttendanceUi.addUnderFilterBar(getFilterBar(), classArea);
 
         // Class information under the table (wraps onto a new line when the window is narrow)
         infoLabel.setEditable(false);
         infoLabel.setLineWrap(true);
         infoLabel.setWrapStyleWord(true);
         infoLabel.setOpaque(false);
-        getFooterBar().setLayout(new BorderLayout());
-        getFooterBar().add(infoLabel);
+        AttendanceUi.addToFooterBar(getFooterBar(), infoLabel);
 
         // Fixed column widths with a horizontal scroll bar
         getTable().setAutoResizeMode(JTable.AUTO_RESIZE_OFF);

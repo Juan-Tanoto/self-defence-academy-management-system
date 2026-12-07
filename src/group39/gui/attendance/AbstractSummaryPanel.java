@@ -1,6 +1,5 @@
 package group39.gui.attendance;
 
-import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.time.LocalDate;
@@ -53,17 +52,17 @@ public abstract class AbstractSummaryPanel extends BaseCrudPanel {
         dateRow.add(toField);
         dateRow.add(new JLabel("(yyyy-MM-dd)"));
 
-        getFilterBar().setLayout(new GridLayout(2, 1));
-        getFilterBar().add(disciplineRow);
-        getFilterBar().add(dateRow);
+        JPanel filters = new JPanel(new GridLayout(2, 1));
+        filters.add(disciplineRow);
+        filters.add(dateRow);
+        AttendanceUi.addUnderFilterBar(getFilterBar(), filters);
 
         // Totals under the table (wraps onto a new line when the window is narrow)
         totalLabel.setEditable(false);
         totalLabel.setLineWrap(true);
         totalLabel.setWrapStyleWord(true);
         totalLabel.setOpaque(false);
-        getFooterBar().setLayout(new BorderLayout());
-        getFooterBar().add(totalLabel, BorderLayout.CENTER);
+        AttendanceUi.addToFooterBar(getFooterBar(), totalLabel);
 
         // Fixed column widths with a horizontal scroll bar
         getTable().setAutoResizeMode(JTable.AUTO_RESIZE_OFF);

@@ -1,9 +1,12 @@
 package group39.gui.attendance;
 
+import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.time.LocalDate;
+import javax.swing.JPanel;
 import javax.swing.JTable;
 import group39.model.AccountStatus;
 import group39.model.TrainingClass;
@@ -53,6 +56,35 @@ public final class AttendanceUi {
                 applyFontTo(child);
             }
         }
+    }
+
+    /**
+     * Adds our own filters UNDER the filter bar of BaseCrudPanel (C).
+     * The base class already put the search box and the Search/Reset buttons in that bar,
+     * so they are moved to the first row instead of being covered by our filters.
+     */
+    public static void addUnderFilterBar(JPanel filterBar, Component filters) {
+        JPanel firstRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+        for (Component existing : filterBar.getComponents()) {
+            firstRow.add(existing);   // adding a component to another panel moves it there
+        }
+        filterBar.setLayout(new BorderLayout(0, 4));
+        filterBar.add(firstRow, BorderLayout.NORTH);
+        filterBar.add(filters, BorderLayout.CENTER);
+    }
+
+    /**
+     * Adds our own text (counts or totals) on the LEFT of the footer bar of BaseCrudPanel (C).
+     * The base class already put the Add/Update/Delete buttons in that bar, so they stay on the right.
+     */
+    public static void addToFooterBar(JPanel footerBar, Component info) {
+        JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 2));
+        for (Component existing : footerBar.getComponents()) {
+            buttons.add(existing);
+        }
+        footerBar.setLayout(new BorderLayout(8, 0));
+        footerBar.add(info, BorderLayout.CENTER);
+        footerBar.add(buttons, BorderLayout.EAST);
     }
 
     /** "CLS001 - Karate Beginner - 2026-11-03 18:00" */
