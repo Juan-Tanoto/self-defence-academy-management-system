@@ -1,2 +1,9 @@
 userId|username|password|fullName|role|phone|email|discipline|status|createdDate
-ADM999|testadmin|test123|Test Administrator|ADMINISTRATOR|0123456789|test@example.com|-|ACTIVE|2026-11-16
+MGR001|manager|manager123|Ahmad Rahman|MANAGER|0123456789|manager@sda.com|-|ACTIVE|2026-11-01
+ADM001|admin|admin123|Aisha Abdullah|ADMINISTRATOR|0123456788|admin@sda.com|-|ACTIVE|2026-11-01
+INS001|instructor|instructor123|Daniel Tan|INSTRUCTOR|0123456787|instructor@sda.com|KARATE|ACTIVE|2026-11-01
+INS002|instructor2|instructor2123|Mei Ling|INSTRUCTOR|0123456786|instructor2@sda.com|JUDO|ACTIVE|2026-11-01
+INS003|instructor3|instructor3123|Ravi Kumar|INSTRUCTOR|0123456785|instructor3@sda.com|TAEKWONDO|ACTIVE|2026-11-01
+STU001|student|student123|Nur Aisyah|STUDENT|0123456784|student@sda.com|-|ACTIVE|2026-11-01
+FAC001|facilities|facilities123|Hafiz Ismail|FACILITIES_OFFICER|0123456783|facilities@sda.com|-|ACTIVE|2026-11-01
+ATT001|attendance|attendance123|Siti Aminah|ATTENDANCE_OFFICER|0123456782|attendance@sda.com|-|ACTIVE|2026-11-01
