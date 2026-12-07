@@ -7,3 +7,7 @@ INS003|instructor3|instructor3123|Ravi Kumar|INSTRUCTOR|0123456785|instructor3@s
 STU001|student|student123|Nur Aisyah|STUDENT|0123456784|student@sda.com|-|ACTIVE|2026-11-01
 FAC001|facilities|facilities123|Hafiz Ismail|FACILITIES_OFFICER|0123456783|facilities@sda.com|-|ACTIVE|2026-11-01
 ATT001|attendance|attendance123|Siti Aminah|ATTENDANCE_OFFICER|0123456782|attendance@sda.com|-|ACTIVE|2026-11-01
+STU002|student2|student2123|Amir Hakim|STUDENT|0123456702|student2@example.com|-|ACTIVE|2026-10-20
+STU003|student3|student3123|Mei Lin Tan|STUDENT|0123456703|student3@example.com|-|ACTIVE|2026-10-20
+STU004|student4|student4123|Arjun Kumar|STUDENT|0123456704|student4@example.com|-|ACTIVE|2026-10-20
+STU005|student5|student5123|Sofia Lim|STUDENT|0123456705|student5@example.com|-|INACTIVE|2026-10-20
