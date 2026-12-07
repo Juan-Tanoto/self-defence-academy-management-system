@@ -1,14 +1,5 @@
 package group39.gui.common;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
-
-/**
- *
- * @author User
- */
 import group39.model.User;
 import group39.service.UserService;
 import java.awt.BorderLayout;
@@ -31,7 +22,7 @@ public class LoginFrame extends JFrame {
     private final UserService userService = new UserService();
 
     public LoginFrame() {
-        setTitle("SDAMS — Login");
+        setTitle("SDAMS - Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(420, 260);
         setResizable(false);
@@ -81,14 +72,12 @@ public class LoginFrame extends JFrame {
         }
 
         try {
-            // Check Person D's UserService.java for the exact method name (e.g., authenticate or login)
             User user = userService.authenticate(username, password);
             if (user == null) {
                 Dialogs.error(this, "Invalid username or password.");
                 return;
             }
             dispose();
-            // Check Person D's User.java for the exact dashboard method name (e.g., openDashboard)
             user.openDashboard();
         } catch (IllegalArgumentException | IllegalStateException ex) {
             Dialogs.error(this, ex.getMessage());

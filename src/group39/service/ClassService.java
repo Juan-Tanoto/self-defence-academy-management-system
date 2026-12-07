@@ -1,24 +1,11 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package group39.service;
 
-/**
- *
- * @author User
- */
-import group39.model.ClassStatus;
 import group39.model.ClassStatus;
 import group39.model.Discipline;
-import group39.model.Discipline;
 import group39.model.TrainingClass;
-import group39.model.TrainingClass;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
+import group39.util.FileHandler;
+import group39.util.IdGenerator;
+import group39.util.Validator;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -26,32 +13,33 @@ import java.util.List;
 
 public class ClassService {
 
-    private static final Path FILE_PATH = Paths.get("data", "classes.txt");
+    public static final String FILE = "classes.txt";
+    public static final String HEADER =
+            "classId|className|discipline|instructorId|date|startTime|endTime|room|capacity|fee|status";
+
+    public ClassService() {
+        FileHandler.ensureFile(FILE, HEADER);
+    }
 
     public List<TrainingClass> getAllClasses() {
         List<TrainingClass> list = new ArrayList<>();
-        if (!Files.exists(FILE_PATH)) {
-            return list;
-        }
-        try {
-            for (String line : Files.readAllLines(FILE_PATH, StandardCharsets.UTF_8)) {
-                String trimmed = line.trim();
-                if (!trimmed.isEmpty()) {
-                    list.add(TrainingClass.fromFileLine(trimmed));
-                }
+        for (String line : FileHandler.readLines(FILE)) {
+            try {
+                list.add(TrainingClass.fromFileLine(line));
+            } catch (IllegalArgumentException ex) {
+                System.err.println("Skipping invalid classes.txt record: " + ex.getMessage());
             }
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to read classes.txt", e);
         }
         return list;
     }
 
     public TrainingClass findById(String classId) {
-        if (classId == null || classId.trim().isEmpty()) {
+        if (Validator.isBlank(classId)) {
             return null;
         }
+        String target = classId.trim();
         for (TrainingClass tc : getAllClasses()) {
-            if (tc.getClassId().equalsIgnoreCase(classId.trim())) {
+            if (tc.getClassId().equalsIgnoreCase(target)) {
                 return tc;
             }
         }
@@ -61,46 +49,51 @@ public class ClassService {
     public TrainingClass addClass(String className, Discipline discipline, String instructorId,
                                   LocalDate date, LocalTime startTime, LocalTime endTime,
                                   String room, int capacity, double fee) {
-        validateBasicFields(className, discipline, instructorId, date, startTime, endTime, room, capacity, fee);
+        String cleanName = Validator.requireText("Class Name", className, 2, 100);
+        String cleanInstructorId = Validator.requireText("Instructor ID", instructorId, 1, 20);
+        String cleanRoom = Validator.requireText("Room", room, 1, 50);
+        validateScheduleAndNumbers(discipline, date, startTime, endTime, capacity, fee);
 
-        List<TrainingClass> all = getAllClasses();
-        String newId = generateNextId(all);
+        String newId = IdGenerator.next(FILE, "CLS");
         TrainingClass created = new TrainingClass(
-                newId, className.trim(), discipline, instructorId.trim(),
-                date, startTime, endTime, room.trim(), capacity, fee, ClassStatus.AVAILABLE
+                newId, cleanName, discipline, cleanInstructorId,
+                date, startTime, endTime, cleanRoom, capacity, fee, ClassStatus.AVAILABLE
         );
-        all.add(created);
-        saveAll(all);
+        FileHandler.appendLine(FILE, created.toFileLine());
         return created;
     }
 
     public TrainingClass updateClass(String classId, String className, Discipline discipline,
                                      String instructorId, LocalDate date, LocalTime startTime,
                                      LocalTime endTime, String room, int capacity, double fee) {
-        validateBasicFields(className, discipline, instructorId, date, startTime, endTime, room, capacity, fee);
+        String cleanId = Validator.requireText("Class ID", classId, 1, 20);
+        String cleanName = Validator.requireText("Class Name", className, 2, 100);
+        String cleanInstructorId = Validator.requireText("Instructor ID", instructorId, 1, 20);
+        String cleanRoom = Validator.requireText("Room", room, 1, 50);
+        validateScheduleAndNumbers(discipline, date, startTime, endTime, capacity, fee);
 
-        // Rule 1: Block all edits if any attendance record exists (even one ABSENT)
-        if (new AttendanceService().hasAttendanceForClass(classId)) {
+        // Rule 1: Block all edits if any attendance record exists
+        if (new AttendanceService().hasAttendanceForClass(cleanId)) {
             throw new IllegalStateException(
-                    "Cannot edit class " + classId + " because attendance has already been recorded."
+                    "Cannot edit class " + cleanId + " because attendance has already been recorded."
             );
         }
 
         List<TrainingClass> all = getAllClasses();
-        TrainingClass target = findInList(all, classId);
+        TrainingClass target = findInList(all, cleanId);
         if (target == null) {
-            throw new IllegalArgumentException("Class not found: " + classId);
+            throw new IllegalArgumentException("Class not found: " + cleanId);
         }
         if (target.getStatus() == ClassStatus.CANCELLED) {
             throw new IllegalStateException("Cannot edit a cancelled class.");
         }
 
         // Rule 2: If active bookings exist, only className, room, or capacity may change
-        int activeBookings = countActiveBookings(classId);
+        int activeBookings = countActiveBookings(cleanId);
         if (activeBookings > 0) {
             boolean lockedFieldChanged =
                     !target.getDiscipline().equals(discipline)
-                    || !target.getInstructorId().equals(instructorId.trim())
+                    || !target.getInstructorId().equals(cleanInstructorId)
                     || !target.getDate().equals(date)
                     || !target.getStartTime().equals(startTime)
                     || !target.getEndTime().equals(endTime)
@@ -108,7 +101,7 @@ public class ClassService {
 
             if (lockedFieldChanged) {
                 throw new IllegalStateException(
-                        "Class " + classId + " has active bookings. Only class name, room, and capacity can be edited."
+                        "Class " + cleanId + " has active bookings. Only class name, room, and capacity can be edited."
                 );
             }
             if (capacity < activeBookings) {
@@ -118,13 +111,13 @@ public class ClassService {
             }
         }
 
-        target.setClassName(className.trim());
+        target.setClassName(cleanName);
         target.setDiscipline(discipline);
-        target.setInstructorId(instructorId.trim());
+        target.setInstructorId(cleanInstructorId);
         target.setDate(date);
         target.setStartTime(startTime);
         target.setEndTime(endTime);
-        target.setRoom(room.trim());
+        target.setRoom(cleanRoom);
         target.setCapacity(capacity);
         target.setFee(fee);
 
@@ -133,24 +126,26 @@ public class ClassService {
     }
 
     public void cancelClass(String classId) {
+        String cleanId = Validator.requireText("Class ID", classId, 1, 20);
+
         // Rule 1: Block cancellation if any attendance record exists
-        if (new AttendanceService().hasAttendanceForClass(classId)) {
+        if (new AttendanceService().hasAttendanceForClass(cleanId)) {
             throw new IllegalStateException(
-                    "Cannot cancel class " + classId + " because attendance has already been recorded."
+                    "Cannot cancel class " + cleanId + " because attendance has already been recorded."
             );
         }
 
         List<TrainingClass> all = getAllClasses();
-        TrainingClass target = findInList(all, classId);
+        TrainingClass target = findInList(all, cleanId);
         if (target == null) {
-            throw new IllegalArgumentException("Class not found: " + classId);
+            throw new IllegalArgumentException("Class not found: " + cleanId);
         }
         if (target.getStatus() == ClassStatus.CANCELLED) {
-            throw new IllegalStateException("Class " + classId + " is already cancelled.");
+            throw new IllegalStateException("Class " + cleanId + " is already cancelled.");
         }
 
         // Rule 3: Cancel all bookings first, then save class as CANCELLED
-        new BookingService().cancelAllByClass(classId);
+        new BookingService().cancelAllByClass(cleanId);
         target.setStatus(ClassStatus.CANCELLED);
         saveAll(all);
     }
@@ -158,8 +153,7 @@ public class ClassService {
     // --- Helper methods ---
 
     private int countActiveBookings(String classId) {
-        // Replace with Person A's exact BookingService method name (e.g., countActiveByClass(classId))
-        return new BookingService().countActiveByClass(classId);
+        return new BookingService().countActiveBookings(classId);
     }
 
     private static TrainingClass findInList(List<TrainingClass> list, String classId) {
@@ -171,26 +165,17 @@ public class ClassService {
         return null;
     }
 
-    private static void validateBasicFields(String className, Discipline discipline, String instructorId,
-                                            LocalDate date, LocalTime startTime, LocalTime endTime,
-                                            String room, int capacity, double fee) {
-        if (className == null || className.trim().isEmpty()) {
-            throw new IllegalArgumentException("Class name is required.");
-        }
+    private static void validateScheduleAndNumbers(Discipline discipline, LocalDate date,
+                                                   LocalTime startTime, LocalTime endTime,
+                                                   int capacity, double fee) {
         if (discipline == null) {
             throw new IllegalArgumentException("Discipline is required.");
-        }
-        if (instructorId == null || instructorId.trim().isEmpty()) {
-            throw new IllegalArgumentException("Instructor ID is required.");
         }
         if (date == null || startTime == null || endTime == null) {
             throw new IllegalArgumentException("Date, start time, and end time are required.");
         }
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException("End time must be after start time.");
-        }
-        if (room == null || room.trim().isEmpty()) {
-            throw new IllegalArgumentException("Room is required.");
         }
         if (capacity <= 0) {
             throw new IllegalArgumentException("Capacity must be greater than 0.");
@@ -200,32 +185,11 @@ public class ClassService {
         }
     }
 
-    private static String generateNextId(List<TrainingClass> all) {
-        int max = 0;
-        for (TrainingClass tc : all) {
-            String id = tc.getClassId();
-            if (id != null && id.startsWith("CLS")) {
-                try {
-                    max = Math.max(max, Integer.parseInt(id.substring(3)));
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        return String.format("CLS%03d", max + 1);
-    }
-
     private void saveAll(List<TrainingClass> classes) {
-        try {
-            if (FILE_PATH.getParent() != null) {
-                Files.createDirectories(FILE_PATH.getParent());
-            }
-            List<String> lines = new ArrayList<>();
-            for (TrainingClass tc : classes) {
-                lines.add(tc.toFileLine());
-            }
-            Files.write(FILE_PATH, lines, StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to write classes.txt", e);
+        List<String> lines = new ArrayList<>();
+        for (TrainingClass tc : classes) {
+            lines.add(tc.toFileLine());
         }
+        FileHandler.writeAll(FILE, HEADER, lines);
     }
 }

@@ -1,13 +1,5 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package group39.gui.common;
 
-/**
- *
- * @author User
- */
 import group39.model.User;
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -108,6 +100,7 @@ public abstract class BaseDashboard extends JFrame {
     protected void onLogout() {
         if (Dialogs.confirm(this, "Are you sure you want to log out?")) {
             dispose();
+            new LoginFrame().setVisible(true);
         }
     }
 }
