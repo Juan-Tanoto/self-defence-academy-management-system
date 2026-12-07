@@ -3,10 +3,12 @@ package group39.service;
 import group39.model.ClassStatus;
 import group39.model.Discipline;
 import group39.model.TrainingClass;
+import group39.util.DateUtil;
 import group39.util.FileHandler;
 import group39.util.IdGenerator;
 import group39.util.Validator;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,6 +48,38 @@ public class ClassService {
         return null;
     }
 
+    public List<TrainingClass> getClassesByInstructor(String instructorId) {
+        List<TrainingClass> result = new ArrayList<>();
+        if (Validator.isBlank(instructorId)) {
+            return result;
+        }
+        String target = instructorId.trim();
+        for (TrainingClass tc : getAllClasses()) {
+            if (tc.getInstructorId().equalsIgnoreCase(target)) {
+                result.add(tc);
+            }
+        }
+        return result;
+    }
+
+    public List<TrainingClass> getBookableClasses() {
+        LocalDateTime now = DateUtil.now();
+        List<TrainingClass> result = new ArrayList<>();
+        for (TrainingClass tc : getAllClasses()) {
+            if (tc.getStatus() != ClassStatus.AVAILABLE) {
+                continue;
+            }
+            LocalDateTime startDateTime = LocalDateTime.of(tc.getDate(), tc.getStartTime());
+            if (!startDateTime.isAfter(now)) {
+                continue;
+            }
+            if (countActiveBookings(tc.getClassId()) < tc.getCapacity()) {
+                result.add(tc);
+            }
+        }
+        return result;
+    }
+
     public TrainingClass addClass(String className, Discipline discipline, String instructorId,
                                   LocalDate date, LocalTime startTime, LocalTime endTime,
                                   String room, int capacity, double fee) {
@@ -53,6 +87,9 @@ public class ClassService {
         String cleanInstructorId = Validator.requireText("Instructor ID", instructorId, 1, 20);
         String cleanRoom = Validator.requireText("Room", room, 1, 50);
         validateScheduleAndNumbers(discipline, date, startTime, endTime, capacity, fee);
+
+        List<TrainingClass> all = getAllClasses();
+        validateNoConflicts(all, null, cleanInstructorId, cleanRoom, date, startTime, endTime);
 
         String newId = IdGenerator.next(FILE, "CLS");
         TrainingClass created = new TrainingClass(
@@ -110,6 +147,9 @@ public class ClassService {
                 );
             }
         }
+
+        // Rule 7: Check instructor and room schedule conflicts (excluding this class)
+        validateNoConflicts(all, cleanId, cleanInstructorId, cleanRoom, date, startTime, endTime);
 
         target.setClassName(cleanName);
         target.setDiscipline(discipline);
@@ -177,11 +217,44 @@ public class ClassService {
         if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException("End time must be after start time.");
         }
+        if (!LocalDateTime.of(date, startTime).isAfter(DateUtil.now())) {
+            throw new IllegalArgumentException("Class start date and time must be in the future.");
+        }
         if (capacity <= 0) {
             throw new IllegalArgumentException("Capacity must be greater than 0.");
         }
         if (fee < 0) {
             throw new IllegalArgumentException("Fee cannot be negative.");
+        }
+    }
+
+    private static void validateNoConflicts(List<TrainingClass> all, String excludeClassId,
+                                            String instructorId, String room,
+                                            LocalDate date, LocalTime startTime, LocalTime endTime) {
+        for (TrainingClass tc : all) {
+            if (excludeClassId != null && tc.getClassId().equalsIgnoreCase(excludeClassId)) {
+                continue;
+            }
+            if (tc.getStatus() == ClassStatus.CANCELLED) {
+                continue;
+            }
+            if (!tc.getDate().equals(date)) {
+                continue;
+            }
+            boolean overlaps = startTime.isBefore(tc.getEndTime()) && endTime.isAfter(tc.getStartTime());
+            if (!overlaps) {
+                continue;
+            }
+            if (tc.getInstructorId().equalsIgnoreCase(instructorId)) {
+                throw new IllegalArgumentException(
+                        "Instructor " + instructorId + " already has a class (" + tc.getClassId() + ") during this time."
+                );
+            }
+            if (tc.getRoom().equalsIgnoreCase(room)) {
+                throw new IllegalArgumentException(
+                        "Room " + room + " is already booked by class " + tc.getClassId() + " during this time."
+                );
+            }
         }
     }
 
