@@ -4,6 +4,7 @@ import group39.model.FacilityIssue;
 import group39.model.IssueCategory;
 import group39.model.IssuePriority;
 import group39.model.IssueStatus;
+import group39.model.User;
 import group39.util.DateUtil;
 import group39.util.FileHandler;
 import group39.util.IdGenerator;
@@ -156,6 +157,12 @@ public class FacilityIssueService {
         if (newStatus == null) {
             throw new IllegalArgumentException("Status is required.");
         }
+        User officer = new UserService().findById(officerId.trim());
+            if (officer == null
+            || !"FACILITIES_OFFICER".equalsIgnoreCase(String.valueOf(officer.getRole()))
+            || !"ACTIVE".equalsIgnoreCase(String.valueOf(officer.getStatus()))) {
+        throw new IllegalArgumentException("Only an active Facilities Officer can update issue status.");
+           }
 
         List<FacilityIssue> all = getAllIssues();
         FacilityIssue target = null;
@@ -170,6 +177,9 @@ public class FacilityIssueService {
         }
 
         IssueStatus current = target.getStatus();
+        if (current == IssueStatus.OPEN && newStatus == IssueStatus.RESOLVED) {
+            throw new IllegalArgumentException("Issue must be IN_PROGRESS before it can be marked RESOLVED.");
+        }
         if (current == IssueStatus.RESOLVED && newStatus != IssueStatus.RESOLVED) {
             throw new IllegalArgumentException("A RESOLVED issue cannot be reopened.");
         }
