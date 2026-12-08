@@ -1,4 +1,4 @@
-﻿issueId|reportedBy|location|category|description|priority|status|reportedDate|updatedBy|updatedDate|resolutionNote
+issueId|reportedBy|location|category|description|priority|status|reportedDate|updatedBy|updatedDate|resolutionNote
 ISS001|INS001|Dojo A|EQUIPMENT|Torn tatami mat near east wall|HIGH|OPEN|2026-12-01|-|-|-
 ISS002|INS002|Dojo B|LIGHTING|Flickering overhead LED panel|MEDIUM|IN_PROGRESS|2026-12-03|FAC001|2026-12-04|Replacement bulb ordered
-ISS003|INS001|Locker Room|PLUMBING|Leaking sink faucet|LOW|RESOLVED|2026-11-28|FAC001|2026-11-30|Replaced washer and tested
+ISS003|INS001|Locker Room|OTHER|Leaking sink faucet|LOW|RESOLVED|2026-11-28|FAC001|2026-11-30|Replaced washer and tested
