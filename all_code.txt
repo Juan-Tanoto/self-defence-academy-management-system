@@ -1,0 +1,2646 @@
+﻿
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\Main.java =====
+
+package group39;
+
+import group39.gui.common.LoginFrame;
+import javax.swing.SwingUtilities;
+
+public class Main {
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            new LoginFrame().setVisible(true);
+        });
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\admin\AdministratorDashboard.java =====
+
+package group39.gui.admin;
+
+// Person D â€” Administrator dashboard.
+// Menus: Manage Staff, Manage Students, Payment Records.
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\common\BaseCrudPanel.java =====
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package group39.gui.common;
+
+/**
+ *
+ * @author User
+ */
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.util.List;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+import javax.swing.table.DefaultTableModel;
+
+/**
+ * Shared abstract base panel for CRUD and report tables across SDAMS.
+ */
+public abstract class BaseCrudPanel extends JPanel {
+
+    private final JTextField searchField = new JTextField(24);
+    private final DefaultTableModel tableModel;
+    private final JTable table;
+    private final JPanel filterBar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+    private final JPanel footerBar = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 6));
+
+    protected BaseCrudPanel(String title, String[] columnNames,
+                            boolean canAdd, boolean canUpdate, boolean canDelete) {
+        super(new BorderLayout(8, 8));
+        setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+
+        JLabel heading = new JLabel(title);
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
+
+        JPanel north = new JPanel(new BorderLayout(0, 8));
+        north.add(heading, BorderLayout.NORTH);
+
+        filterBar.add(new JLabel("Search:"));
+        filterBar.add(searchField);
+        JButton searchButton = new JButton("Search");
+        JButton resetButton = new JButton("Reset");
+        filterBar.add(searchButton);
+        filterBar.add(resetButton);
+        north.add(filterBar, BorderLayout.CENTER);
+        add(north, BorderLayout.NORTH);
+
+        tableModel = new DefaultTableModel(columnNames, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+
+        table = new JTable(tableModel);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setRowHeight(26);
+        table.getTableHeader().setReorderingAllowed(false);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+
+        if (canAdd) {
+            JButton addButton = new JButton("Add");
+            addButton.addActionListener(event -> onAdd());
+            footerBar.add(addButton);
+        }
+        if (canUpdate) {
+            JButton updateButton = new JButton("Update");
+            updateButton.addActionListener(event -> {
+                String id = getSelectedId();
+                if (id == null) {
+                    Dialogs.error(this, "Please select a record first.");
+                } else {
+                    onUpdate(id);
+                }
+            });
+            footerBar.add(updateButton);
+        }
+        if (canDelete) {
+            JButton deleteButton = new JButton("Delete");
+            deleteButton.addActionListener(event -> {
+                String id = getSelectedId();
+                if (id == null) {
+                    Dialogs.error(this, "Please select a record first.");
+                } else if (Dialogs.confirmDelete(this)) {
+                    onDelete(id);
+                }
+            });
+            footerBar.add(deleteButton);
+        }
+        add(footerBar, BorderLayout.SOUTH);
+
+        searchButton.addActionListener(event -> refresh());
+        searchField.addActionListener(event -> refresh());
+        resetButton.addActionListener(event -> {
+            searchField.setText("");
+            onReset();
+            refresh();
+        });
+    }
+
+    protected abstract List<Object[]> loadRows(String keyword);
+
+    protected void onAdd() {
+    }
+
+    protected void onUpdate(String selectedId) {
+    }
+
+    protected void onDelete(String selectedId) {
+    }
+
+    protected void onReset() {
+    }
+
+    protected final void refresh() {
+        List<Object[]> rows = loadRows(searchField.getText());
+        tableModel.setRowCount(0);
+        if (rows != null) {
+            for (Object[] row : rows) {
+                tableModel.addRow(row);
+            }
+        }
+    }
+
+    protected final String getSelectedId() {
+        int viewRow = table.getSelectedRow();
+        if (viewRow < 0) {
+            return null;
+        }
+        int modelRow = table.convertRowIndexToModel(viewRow);
+        Object value = tableModel.getValueAt(modelRow, 0);
+        return value == null ? null : value.toString();
+    }
+
+    protected final JPanel getFilterBar() {
+        return filterBar;
+    }
+
+    protected final JPanel getFooterBar() {
+        return footerBar;
+    }
+
+    protected final JTable getTable() {
+        return table;
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\common\BaseDashboard.java =====
+
+package group39.gui.common;
+
+import group39.model.User;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.util.function.Supplier;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+
+/**
+ * Shared abstract base window for all role dashboards in SDAMS.
+ */
+public abstract class BaseDashboard extends JFrame {
+
+    private final User user;
+    private final JPanel menuPanel = new JPanel();
+    private final JPanel contentPanel = new JPanel(new BorderLayout());
+
+    protected BaseDashboard(User user) {
+        this.user = user;
+        String role = user.getRole().getDisplayName();
+
+        setTitle("SDAMS - " + role + " - " + user.getFullName());
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(1000, 650);
+        setMinimumSize(new Dimension(850, 550));
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout());
+
+        // Header bar
+        JPanel top = new JPanel(new BorderLayout());
+        top.setBackground(new Color(45, 52, 64));
+        top.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+
+        JLabel heading = new JLabel("SDAMS  |  " + role + " Dashboard");
+        heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
+        heading.setForeground(Color.WHITE);
+        top.add(heading, BorderLayout.WEST);
+
+        JPanel rightHeader = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12, 0));
+        rightHeader.setOpaque(false);
+
+        JLabel userLabel = new JLabel(user.getFullName());
+        userLabel.setForeground(Color.WHITE);
+
+        JButton logoutButton = new JButton("Logout");
+        logoutButton.addActionListener(event -> onLogout());
+
+        rightHeader.add(userLabel);
+        rightHeader.add(logoutButton);
+        top.add(rightHeader, BorderLayout.EAST);
+        add(top, BorderLayout.NORTH);
+
+        // Sidebar menu
+        menuPanel.setLayout(new BoxLayout(menuPanel, BoxLayout.Y_AXIS));
+        menuPanel.setBorder(BorderFactory.createEmptyBorder(12, 10, 12, 10));
+        menuPanel.setPreferredSize(new Dimension(220, 0));
+        menuPanel.setBackground(new Color(240, 242, 245));
+        add(menuPanel, BorderLayout.WEST);
+
+        // Center content area
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+        add(contentPanel, BorderLayout.CENTER);
+    }
+
+    protected final void addMenuItem(String label, Supplier<? extends JPanel> panelFactory) {
+        JButton button = new JButton(label);
+        button.setAlignmentX(LEFT_ALIGNMENT);
+        button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        button.setFocusPainted(false);
+        button.addActionListener(event -> showPanel(panelFactory.get()));
+
+        menuPanel.add(button);
+        menuPanel.add(Box.createVerticalStrut(8));
+
+        if (menuPanel.getComponentCount() == 2) {
+            showPanel(panelFactory.get());
+        }
+    }
+
+    private void showPanel(JPanel panel) {
+        contentPanel.removeAll();
+        contentPanel.add(panel, BorderLayout.CENTER);
+        contentPanel.revalidate();
+        contentPanel.repaint();
+    }
+
+    protected final User getUser() {
+        return user;
+    }
+
+    protected void onLogout() {
+        if (Dialogs.confirm(this, "Are you sure you want to log out?")) {
+            dispose();
+            new LoginFrame().setVisible(true);
+        }
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\common\Dialogs.java =====
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package group39.gui.common;
+
+/**
+ *
+ * @author User
+ */
+import java.awt.Component;
+import javax.swing.JOptionPane;
+
+/**
+ * Shared dialog helper methods for consistent alerts and confirmations across SDAMS.
+ */
+public final class Dialogs {
+
+    private Dialogs() {
+    }
+
+    public static void error(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "Error", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public static void success(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "Success", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public static void info(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "Information", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public static void warning(Component parent, String message) {
+        JOptionPane.showMessageDialog(parent, message, "Warning", JOptionPane.WARNING_MESSAGE);
+    }
+
+    public static boolean confirm(Component parent, String message) {
+        return JOptionPane.showConfirmDialog(
+                parent,
+                message,
+                "Confirmation",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.QUESTION_MESSAGE
+        ) == JOptionPane.YES_OPTION;
+    }
+
+    public static boolean confirmDelete(Component parent) {
+        return confirm(parent, "Are you sure you want to delete this record?");
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\common\LoginFrame.java =====
+
+package group39.gui.common;
+
+import group39.model.User;
+import group39.service.UserService;
+import java.awt.BorderLayout;
+import java.awt.Font;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+
+public class LoginFrame extends JFrame {
+
+    private final JTextField usernameField = new JTextField(18);
+    private final JPasswordField passwordField = new JPasswordField(18);
+    private final UserService userService = new UserService();
+
+    public LoginFrame() {
+        setTitle("SDAMS - Login");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(420, 260);
+        setResizable(false);
+        setLocationRelativeTo(null);
+        setLayout(new BorderLayout(10, 10));
+
+        JLabel title = new JLabel("Self Defence Academy Management System", JLabel.CENTER);
+        title.setFont(new Font("SansSerif", Font.BOLD, 16));
+        title.setBorder(BorderFactory.createEmptyBorder(16, 10, 4, 10));
+        add(title, BorderLayout.NORTH);
+
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBorder(BorderFactory.createEmptyBorder(8, 24, 8, 24));
+        GridBagConstraints g = new GridBagConstraints();
+        g.insets = new Insets(6, 6, 6, 6);
+        g.fill = GridBagConstraints.HORIZONTAL;
+
+        g.gridx = 0; g.gridy = 0;
+        form.add(new JLabel("Username:"), g);
+        g.gridx = 1;
+        form.add(usernameField, g);
+
+        g.gridx = 0; g.gridy = 1;
+        form.add(new JLabel("Password:"), g);
+        g.gridx = 1;
+        form.add(passwordField, g);
+
+        add(form, BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel();
+        bottom.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));
+        JButton loginButton = new JButton("Login");
+        loginButton.addActionListener(e -> handleLogin());
+        bottom.add(loginButton);
+        add(bottom, BorderLayout.SOUTH);
+
+        getRootPane().setDefaultButton(loginButton);
+    }
+
+    private void handleLogin() {
+        String username = usernameField.getText().trim();
+        String password = new String(passwordField.getPassword());
+
+        if (username.isEmpty() || password.isEmpty()) {
+            Dialogs.error(this, "Please enter both username and password.");
+            return;
+        }
+
+        try {
+            User user = userService.authenticate(username, password);
+            if (user == null) {
+                Dialogs.error(this, "Invalid username or password.");
+                return;
+            }
+            dispose();
+            user.openDashboard();
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            Dialogs.error(this, ex.getMessage());
+        }
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\facilities\FacilityProblemPanel.java =====
+
+package group39.gui.facilities;
+
+import group39.gui.common.BaseCrudPanel;
+import group39.gui.common.Dialogs;
+import group39.model.FacilitiesOfficer;
+import group39.model.FacilityIssue;
+import group39.model.IssueStatus;
+import group39.service.FacilityIssueService;
+import group39.util.DateUtil;
+import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+
+public class FacilityProblemPanel extends BaseCrudPanel {
+
+    private final FacilitiesOfficer currentUser;
+    private final FacilityIssueService service = new FacilityIssueService();
+
+    public FacilityProblemPanel(FacilitiesOfficer user) {
+        super(
+                "Facility Problem Management",
+                new String[]{
+                    "Issue ID", "Reported By", "Location", "Category",
+                    "Description", "Priority", "Status", "Reported Date",
+                    "Updated By", "Updated Date", "Resolution Note"
+                },
+                false, true, false
+        );
+        this.currentUser = user;
+        refresh();
+    }
+
+    @Override
+    protected List<Object[]> loadRows(String keyword) {
+        String kw = keyword == null ? "" : keyword.trim().toLowerCase();
+        List<Object[]> rows = new ArrayList<>();
+
+        for (FacilityIssue issue : service.getAllIssues()) {
+            boolean matches = kw.isEmpty()
+                    || issue.getIssueId().toLowerCase().contains(kw)
+                    || issue.getReportedBy().toLowerCase().contains(kw)
+                    || issue.getLocation().toLowerCase().contains(kw)
+                    || issue.getCategory().name().toLowerCase().contains(kw)
+                    || issue.getDescription().toLowerCase().contains(kw)
+                    || issue.getPriority().name().toLowerCase().contains(kw)
+                    || issue.getStatus().name().toLowerCase().contains(kw)
+                    || issue.getResolutionNote().toLowerCase().contains(kw);
+
+            if (matches) {
+                rows.add(new Object[]{
+                    issue.getIssueId(),
+                    issue.getReportedBy(),
+                    issue.getLocation(),
+                    issue.getCategory().name(),
+                    issue.getDescription(),
+                    issue.getPriority().name(),
+                    issue.getStatus().name(),
+                    issue.getReportedDate() == null ? "-" : DateUtil.formatDate(issue.getReportedDate()),
+                    issue.getUpdatedBy().isEmpty() ? "-" : issue.getUpdatedBy(),
+                    issue.getUpdatedDate() == null ? "-" : DateUtil.formatDate(issue.getUpdatedDate()),
+                    issue.getResolutionNote().isEmpty() ? "-" : issue.getResolutionNote()
+                });
+            }
+        }
+        return rows;
+    }
+
+    @Override
+    protected void onUpdate(String selectedId) {
+        FacilityIssue existing = service.findById(selectedId);
+        if (existing == null) {
+            Dialogs.error(this, "Selected facility issue was not found.");
+            return;
+        }
+
+        JComboBox<IssueStatus> statusBox = new JComboBox<>(IssueStatus.values());
+        statusBox.setSelectedItem(existing.getStatus());
+        JTextField noteField = new JTextField(existing.getResolutionNote(), 22);
+
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Issue ID:"));
+        form.add(new JLabel(existing.getIssueId()));
+        form.add(new JLabel("Location:"));
+        form.add(new JLabel(existing.getLocation()));
+        form.add(new JLabel("Status:"));
+        form.add(statusBox);
+        form.add(new JLabel("Resolution Note:"));
+        form.add(noteField);
+
+        int result = JOptionPane.showConfirmDialog(
+                this, form, "Update Issue Status (" + selectedId + ")",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE
+        );
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                String officerId = currentUser != null ? currentUser.getId() : "";
+                service.updateIssueStatusByOfficer(
+                        selectedId,
+                        officerId,
+                        (IssueStatus) statusBox.getSelectedItem(),
+                        noteField.getText()
+                );
+                Dialogs.success(this, "Facility issue status updated.");
+                refresh();
+            } catch (IllegalArgumentException ex) {
+                Dialogs.error(this, ex.getMessage());
+            }
+        }
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\instructor\InstructorDashboard.java =====
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package group39.gui.instructor;
+
+/**
+ *
+ * @author User
+ */
+import group39.gui.common.BaseDashboard;
+import group39.model.Instructor;
+
+public class InstructorDashboard extends BaseDashboard {
+
+    public InstructorDashboard(Instructor user) {
+        super(user);
+        addMenuItem("Manage Class Schedule", () -> new ManageClassSchedulePanel(user));
+        addMenuItem("Issue Facility Problem", () -> new IssueFacilityProblemPanel(user));
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\instructor\IssueFacilityProblemPanel.java =====
+
+package group39.gui.instructor;
+
+import group39.gui.common.BaseCrudPanel;
+import group39.gui.common.Dialogs;
+import group39.model.FacilityIssue;
+import group39.model.Instructor;
+import group39.model.IssueCategory;
+import group39.model.IssuePriority;
+import group39.service.FacilityIssueService;
+import group39.util.DateUtil;
+import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+
+public class IssueFacilityProblemPanel extends BaseCrudPanel {
+
+    private final Instructor currentUser;
+    private final FacilityIssueService service = new FacilityIssueService();
+
+    public IssueFacilityProblemPanel(Instructor user) {
+        super(
+                "Issue Facility Problem",
+                new String[]{
+                    "Issue ID", "Location", "Category", "Description",
+                    "Priority", "Status", "Reported Date", "Resolution Note"
+                },
+                true, true, true
+        );
+        this.currentUser = user;
+        refresh();
+    }
+
+    @Override
+    protected List<Object[]> loadRows(String keyword) {
+        String kw = keyword == null ? "" : keyword.trim().toLowerCase();
+        String instructorId = currentUser != null ? currentUser.getId() : "";
+        List<Object[]> rows = new ArrayList<>();
+
+        for (FacilityIssue issue : service.getIssuesByReporter(instructorId)) {
+            boolean matches = kw.isEmpty()
+                    || issue.getIssueId().toLowerCase().contains(kw)
+                    || issue.getLocation().toLowerCase().contains(kw)
+                    || issue.getCategory().name().toLowerCase().contains(kw)
+                    || issue.getDescription().toLowerCase().contains(kw)
+                    || issue.getPriority().name().toLowerCase().contains(kw)
+                    || issue.getStatus().name().toLowerCase().contains(kw)
+                    || issue.getResolutionNote().toLowerCase().contains(kw);
+
+            if (matches) {
+                rows.add(new Object[]{
+                    issue.getIssueId(),
+                    issue.getLocation(),
+                    issue.getCategory().name(),
+                    issue.getDescription(),
+                    issue.getPriority().name(),
+                    issue.getStatus().name(),
+                    issue.getReportedDate() == null ? "-" : DateUtil.formatDate(issue.getReportedDate()),
+                    issue.getResolutionNote().isEmpty() ? "-" : issue.getResolutionNote()
+                });
+            }
+        }
+        return rows;
+    }
+
+    @Override
+    protected void onAdd() {
+        JTextField locationField = new JTextField(20);
+        JComboBox<IssueCategory> categoryBox = new JComboBox<>(IssueCategory.values());
+        JComboBox<IssuePriority> priorityBox = new JComboBox<>(IssuePriority.values());
+        JTextField descField = new JTextField(20);
+
+        JPanel form = buildForm(locationField, categoryBox, priorityBox, descField);
+        int result = JOptionPane.showConfirmDialog(
+                this, form, "Report Facility Issue",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE
+        );
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                String instructorId = currentUser != null ? currentUser.getId() : "";
+                service.reportIssue(
+                        instructorId,
+                        locationField.getText(),
+                        (IssueCategory) categoryBox.getSelectedItem(),
+                        descField.getText(),
+                        (IssuePriority) priorityBox.getSelectedItem()
+                );
+                Dialogs.success(this, "Facility issue reported.");
+                refresh();
+            } catch (IllegalArgumentException ex) {
+                Dialogs.error(this, ex.getMessage());
+            }
+        }
+    }
+
+    @Override
+    protected void onUpdate(String selectedId) {
+        FacilityIssue existing = service.findById(selectedId);
+        if (existing == null) {
+            Dialogs.error(this, "Selected facility issue was not found.");
+            return;
+        }
+
+        JTextField locationField = new JTextField(existing.getLocation(), 20);
+        JComboBox<IssueCategory> categoryBox = new JComboBox<>(IssueCategory.values());
+        categoryBox.setSelectedItem(existing.getCategory());
+        JComboBox<IssuePriority> priorityBox = new JComboBox<>(IssuePriority.values());
+        priorityBox.setSelectedItem(existing.getPriority());
+        JTextField descField = new JTextField(existing.getDescription(), 20);
+
+        JPanel form = buildForm(locationField, categoryBox, priorityBox, descField);
+        int result = JOptionPane.showConfirmDialog(
+                this, form, "Update Reported Issue (" + selectedId + ")",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE
+        );
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                String instructorId = currentUser != null ? currentUser.getId() : "";
+                service.updateIssueByInstructor(
+                        selectedId,
+                        instructorId,
+                        locationField.getText(),
+                        (IssueCategory) categoryBox.getSelectedItem(),
+                        descField.getText(),
+                        (IssuePriority) priorityBox.getSelectedItem()
+                );
+                Dialogs.success(this, "Facility issue updated.");
+                refresh();
+            } catch (IllegalArgumentException ex) {
+                Dialogs.error(this, ex.getMessage());
+            }
+        }
+    }
+
+    @Override
+    protected void onDelete(String selectedId) {
+        try {
+            String instructorId = currentUser != null ? currentUser.getId() : "";
+            service.deleteIssueByInstructor(selectedId, instructorId);
+            Dialogs.success(this, "Facility issue deleted.");
+            refresh();
+        } catch (IllegalArgumentException ex) {
+            Dialogs.error(this, ex.getMessage());
+        }
+    }
+
+    private static JPanel buildForm(JTextField locationField, JComboBox<IssueCategory> categoryBox,
+                                    JComboBox<IssuePriority> priorityBox, JTextField descField) {
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Location:"));
+        form.add(locationField);
+        form.add(new JLabel("Category:"));
+        form.add(categoryBox);
+        form.add(new JLabel("Priority:"));
+        form.add(priorityBox);
+        form.add(new JLabel("Description:"));
+        form.add(descField);
+        return form;
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\instructor\ManageClassSchedulePanel.java =====
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
+package group39.gui.instructor;
+
+/**
+ *
+ * @author User
+ */
+import group39.gui.common.BaseCrudPanel;
+import group39.gui.common.Dialogs;
+import group39.model.Discipline;
+import group39.model.Instructor;
+import group39.model.TrainingClass;
+import group39.service.ClassService;
+import java.awt.GridLayout;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+
+public class ManageClassSchedulePanel extends BaseCrudPanel {
+
+    private final Instructor currentUser;
+    private final ClassService classService = new ClassService();
+
+    public ManageClassSchedulePanel(Instructor user) {
+        super(
+                "Manage Class Schedule",
+                new String[]{"Class ID", "Class Name", "Discipline", "Date", "Start", "End", "Room", "Capacity", "Fee", "Status"},
+                true, true, false
+        );
+        this.currentUser = user;
+
+        JButton cancelButton = new JButton("Cancel Class");
+        cancelButton.addActionListener(event -> onCancelClass());
+        getFooterBar().add(cancelButton);
+
+        refresh();
+    }
+
+    @Override
+    protected List<Object[]> loadRows(String keyword) {
+        String kw = keyword == null ? "" : keyword.trim().toLowerCase();
+        String instructorId = currentUser != null ? currentUser.getId() : null;
+        List<Object[]> rows = new ArrayList<>();
+
+        for (TrainingClass tc : classService.getAllClasses()) {
+            if (instructorId != null && !tc.getInstructorId().equalsIgnoreCase(instructorId)) {
+                continue;
+            }
+            boolean matches = kw.isEmpty()
+                    || tc.getClassId().toLowerCase().contains(kw)
+                    || tc.getClassName().toLowerCase().contains(kw)
+                    || tc.getDiscipline().name().toLowerCase().contains(kw)
+                    || tc.getRoom().toLowerCase().contains(kw)
+                    || tc.getDate().toString().contains(kw)
+                    || tc.getStatus().name().toLowerCase().contains(kw);
+
+            if (matches) {
+                rows.add(new Object[]{
+                    tc.getClassId(),
+                    tc.getClassName(),
+                    tc.getDiscipline().name(),
+                    tc.getDate().toString(),
+                    tc.getStartTime().toString(),
+                    tc.getEndTime().toString(),
+                    tc.getRoom(),
+                    tc.getCapacity(),
+                    String.format("%.2f", tc.getFee()),
+                    tc.getStatus().name()
+                });
+            }
+        }
+        return rows;
+    }
+
+    @Override
+    protected void onAdd() {
+        JTextField nameField = new JTextField(18);
+        JComboBox<Discipline> disciplineBox = new JComboBox<>(Discipline.values());
+        JTextField dateField = new JTextField(LocalDate.now().plusDays(1).toString(), 18);
+        JTextField startField = new JTextField("10:00", 18);
+        JTextField endField = new JTextField("11:30", 18);
+        JTextField roomField = new JTextField(18);
+        JTextField capacityField = new JTextField("20", 18);
+        JTextField feeField = new JTextField("50.00", 18);
+
+        JPanel form = buildForm(nameField, disciplineBox, dateField, startField, endField, roomField, capacityField, feeField);
+        int result = JOptionPane.showConfirmDialog(
+                this, form, "Add Training Class",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE
+        );
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                String instructorId = currentUser != null ? currentUser.getId() : "INS001";
+                classService.addClass(
+                        nameField.getText(),
+                        (Discipline) disciplineBox.getSelectedItem(),
+                        instructorId,
+                        LocalDate.parse(dateField.getText().trim()),
+                        LocalTime.parse(startField.getText().trim()),
+                        LocalTime.parse(endField.getText().trim()),
+                        roomField.getText(),
+                        Integer.parseInt(capacityField.getText().trim()),
+                        Double.parseDouble(feeField.getText().trim())
+                );
+                Dialogs.success(this, "Training class added.");
+                refresh();
+            } catch (DateTimeParseException ex) {
+                Dialogs.error(this, "Invalid date or time format. Use YYYY-MM-DD and HH:MM.");
+            } catch (NumberFormatException ex) {
+                Dialogs.error(this, "Capacity must be a whole number and Fee must be a valid number.");
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                Dialogs.error(this, ex.getMessage());
+            }
+        }
+    }
+
+    @Override
+    protected void onUpdate(String selectedId) {
+        TrainingClass existing = classService.findById(selectedId);
+        if (existing == null) {
+            Dialogs.error(this, "Selected class not found.");
+            return;
+        }
+
+        JTextField nameField = new JTextField(existing.getClassName(), 18);
+        JComboBox<Discipline> disciplineBox = new JComboBox<>(Discipline.values());
+        disciplineBox.setSelectedItem(existing.getDiscipline());
+        JTextField dateField = new JTextField(existing.getDate().toString(), 18);
+        JTextField startField = new JTextField(existing.getStartTime().toString(), 18);
+        JTextField endField = new JTextField(existing.getEndTime().toString(), 18);
+        JTextField roomField = new JTextField(existing.getRoom(), 18);
+        JTextField capacityField = new JTextField(String.valueOf(existing.getCapacity()), 18);
+        JTextField feeField = new JTextField(String.valueOf(existing.getFee()), 18);
+
+        JPanel form = buildForm(nameField, disciplineBox, dateField, startField, endField, roomField, capacityField, feeField);
+        int result = JOptionPane.showConfirmDialog(
+                this, form, "Update Class (" + selectedId + ")",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE
+        );
+        if (result == JOptionPane.OK_OPTION) {
+            try {
+                classService.updateClass(
+                        selectedId,
+                        nameField.getText(),
+                        (Discipline) disciplineBox.getSelectedItem(),
+                        existing.getInstructorId(),
+                        LocalDate.parse(dateField.getText().trim()),
+                        LocalTime.parse(startField.getText().trim()),
+                        LocalTime.parse(endField.getText().trim()),
+                        roomField.getText(),
+                        Integer.parseInt(capacityField.getText().trim()),
+                        Double.parseDouble(feeField.getText().trim())
+                );
+                Dialogs.success(this, "Training class updated.");
+                refresh();
+            } catch (DateTimeParseException ex) {
+                Dialogs.error(this, "Invalid date or time format. Use YYYY-MM-DD and HH:MM.");
+            } catch (NumberFormatException ex) {
+                Dialogs.error(this, "Capacity must be a whole number and Fee must be a valid number.");
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                Dialogs.error(this, ex.getMessage());
+            }
+        }
+    }
+
+    private void onCancelClass() {
+        String id = getSelectedId();
+        if (id == null) {
+            Dialogs.error(this, "Please select a class first.");
+            return;
+        }
+        if (Dialogs.confirm(this, "Cancel class " + id + "? Active bookings will also be cancelled.")) {
+            try {
+                classService.cancelClass(id);
+                Dialogs.success(this, "Class " + id + " has been cancelled.");
+                refresh();
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                Dialogs.error(this, ex.getMessage());
+            }
+        }
+    }
+
+    private static JPanel buildForm(JTextField nameField, JComboBox<Discipline> disciplineBox,
+                                    JTextField dateField, JTextField startField, JTextField endField,
+                                    JTextField roomField, JTextField capacityField, JTextField feeField) {
+        JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
+        form.add(new JLabel("Class Name:"));
+        form.add(nameField);
+        form.add(new JLabel("Discipline:"));
+        form.add(disciplineBox);
+        form.add(new JLabel("Date (YYYY-MM-DD):"));
+        form.add(dateField);
+        form.add(new JLabel("Start Time (HH:MM):"));
+        form.add(startField);
+        form.add(new JLabel("End Time (HH:MM):"));
+        form.add(endField);
+        form.add(new JLabel("Room:"));
+        form.add(roomField);
+        form.add(new JLabel("Capacity:"));
+        form.add(capacityField);
+        form.add(new JLabel("Fee (RM):"));
+        form.add(feeField);
+        return form;
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\manager\ManageAdministratorsPanel.java =====
+
+package group39.gui.manager;
+
+// Person D â€” Manage Administrators CRUD panel.
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\manager\ManagerDashboard.java =====
+
+package group39.gui.manager;
+
+// Person D â€” Manager dashboard.
+// Menus: Manage Administrators, Staff Report, Revenue Report (Person A's panel).
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\gui\manager\StaffReportPanel.java =====
+
+package group39.gui.manager;
+
+// Person D â€” Staff Report panel.
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\AccountStatus.java =====
+
+package group39.model;
+
+// Person D â€” shared account status enum.
+public enum AccountStatus {
+    ACTIVE,
+    INACTIVE
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\Administrator.java =====
+
+package group39.model;
+
+import group39.gui.admin.AdministratorDashboard;
+import group39.util.DateUtil;
+import java.time.LocalDate;
+
+public class Administrator extends Staff {
+    public Administrator(String id, String username, String password, String fullName,
+                         String phone, String email, AccountStatus status, LocalDate createdDate) {
+        super(id, username, password, fullName, phone, email, status, createdDate);
+    }
+
+    @Override public Role getRole() { return Role.ADMINISTRATOR; }
+
+    @Override public void openDashboard() {
+        new AdministratorDashboard(this).setVisible(true);
+    }
+
+    @Override public String toFileLine() {
+        return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
+                getRole().name(), getPhone(), getEmail(), "-", getStatus().name(),
+                DateUtil.formatDate(getCreatedDate()));
+    }
+
+    public static Administrator fromFileLine(String line) {
+        String[] p = User.parseParts(line, Role.ADMINISTRATOR);
+        if (!"-".equals(p[7])) throw new IllegalArgumentException("Administrator discipline must be -.");
+        return new Administrator(p[0], p[1], p[2], p[3], p[5], p[6],
+                User.parseStatus(p[8]), User.parseCreatedDate(p[9]));
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\AttendanceOfficer.java =====
+
+package group39.model;
+
+import group39.gui.attendance.AttendanceOfficerDashboard;
+import group39.util.DateUtil;
+import java.time.LocalDate;
+
+public class AttendanceOfficer extends Staff {
+    public AttendanceOfficer(String id, String username, String password, String fullName,
+                             String phone, String email, AccountStatus status, LocalDate createdDate) {
+        super(id, username, password, fullName, phone, email, status, createdDate);
+    }
+
+    @Override public Role getRole() { return Role.ATTENDANCE_OFFICER; }
+
+    @Override public void openDashboard() {
+        new AttendanceOfficerDashboard(this).setVisible(true);
+    }
+
+    @Override public String toFileLine() {
+        return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
+                getRole().name(), getPhone(), getEmail(), "-", getStatus().name(),
+                DateUtil.formatDate(getCreatedDate()));
+    }
+
+    public static AttendanceOfficer fromFileLine(String line) {
+        String[] p = User.parseParts(line, Role.ATTENDANCE_OFFICER);
+        if (!"-".equals(p[7])) throw new IllegalArgumentException("Attendance Officer discipline must be -.");
+        return new AttendanceOfficer(p[0], p[1], p[2], p[3], p[5], p[6],
+                User.parseStatus(p[8]), User.parseCreatedDate(p[9]));
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\BaseRecord.java =====
+
+package group39.model;
+
+public abstract class BaseRecord {
+    private final String id;
+    
+    protected BaseRecord(String id){
+        this.id = id;
+    }
+    
+    public final String getId(){
+        return id;
+    }
+    
+    public abstract String toFileLine();
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\ClassStatus.java =====
+
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Enum.java to edit this template
+ */
+package group39.model;
+
+/**
+ *
+ * @author User
+ */
+public enum ClassStatus {
+    AVAILABLE,
+    CANCELLED
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\Discipline.java =====
+
+package group39.model;
+
+// Person D â€” shared discipline enum.
+
+public enum Discipline {
+    KARATE,
+    JUDO,
+    TAEKWONDO,
+    MMA,
+    MUAY_THAI,
+    BJJ
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\FacilitiesOfficer.java =====
+
+package group39.model;
+
+import group39.gui.facilities.FacilitiesOfficerDashboard;
+import group39.util.DateUtil;
+import java.time.LocalDate;
+import group39.gui.facilities.FacilitiesOfficerDashboard;
+
+public class FacilitiesOfficer extends Staff {
+    public FacilitiesOfficer(String id, String username, String password, String fullName,
+                             String phone, String email, AccountStatus status, LocalDate createdDate) {
+        super(id, username, password, fullName, phone, email, status, createdDate);
+    }
+
+    @Override public Role getRole() { return Role.FACILITIES_OFFICER; }
+
+    @Override public void openDashboard() {
+        new FacilitiesOfficerDashboard(this).setVisible(true);
+    }
+
+    @Override public String toFileLine() {
+        return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
+                getRole().name(), getPhone(), getEmail(), "-", getStatus().name(),
+                DateUtil.formatDate(getCreatedDate()));
+    }
+
+    public static FacilitiesOfficer fromFileLine(String line) {
+        String[] p = User.parseParts(line, Role.FACILITIES_OFFICER);
+        if (!"-".equals(p[7])) throw new IllegalArgumentException("Facilities Officer discipline must be -.");
+        return new FacilitiesOfficer(p[0], p[1], p[2], p[3], p[5], p[6],
+                User.parseStatus(p[8]), User.parseCreatedDate(p[9]));
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\Instructor.java =====
+
+package group39.model;
+
+import group39.gui.instructor.InstructorDashboard;
+import group39.util.DateUtil;
+import java.time.LocalDate;
+
+public class Instructor extends Staff {
+    private Discipline discipline;
+
+    public Instructor(String id, String username, String password, String fullName,
+                      String phone, String email, AccountStatus status, LocalDate createdDate,
+                      Discipline discipline) {
+        super(id, username, password, fullName, phone, email, status, createdDate);
+        this.discipline = discipline;
+    }
+
+    public Discipline getDiscipline() { return discipline; }
+    public void setDiscipline(Discipline discipline) { this.discipline = discipline; }
+    @Override public Role getRole() { return Role.INSTRUCTOR; }
+
+    @Override public void openDashboard() {
+        new InstructorDashboard(this).setVisible(true);
+    }
+
+    @Override public String toFileLine() {
+        return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
+                getRole().name(), getPhone(), getEmail(), discipline.name(), getStatus().name(),
+                DateUtil.formatDate(getCreatedDate()));
+    }
+
+    public static Instructor fromFileLine(String line) {
+        String[] p = User.parseParts(line, Role.INSTRUCTOR);
+        try {
+            return new Instructor(p[0], p[1], p[2], p[3], p[5], p[6],
+                    User.parseStatus(p[8]), User.parseCreatedDate(p[9]), Discipline.valueOf(p[7]));
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid Instructor record: " + ex.getMessage(), ex);
+        }
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\Manager.java =====
+
+package group39.model;
+
+import group39.gui.manager.ManagerDashboard;
+import group39.util.DateUtil;
+import java.time.LocalDate;
+
+public class Manager extends Staff {
+    public Manager(String id, String username, String password, String fullName,
+                   String phone, String email, AccountStatus status, LocalDate createdDate) {
+        super(id, username, password, fullName, phone, email, status, createdDate);
+    }
+
+    @Override public Role getRole() { return Role.MANAGER; }
+
+    @Override public void openDashboard() {
+        new ManagerDashboard(this).setVisible(true);
+    }
+
+    @Override public String toFileLine() {
+        return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
+                getRole().name(), getPhone(), getEmail(), "-", getStatus().name(),
+                DateUtil.formatDate(getCreatedDate()));
+    }
+
+    public static Manager fromFileLine(String line) {
+        String[] p = User.parseParts(line, Role.MANAGER);
+        if (!"-".equals(p[7])) throw new IllegalArgumentException("Manager discipline must be -.");
+        return new Manager(p[0], p[1], p[2], p[3], p[5], p[6],
+                User.parseStatus(p[8]), User.parseCreatedDate(p[9]));
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\Role.java =====
+
+package group39.model;
+
+public enum Role {
+    MANAGER("Manager"),
+    ADMINISTRATOR("Administrator"),
+    INSTRUCTOR("Instructor"),
+    STUDENT("Student"),
+    FACILITIES_OFFICER("Facilities Officer"),
+    ATTENDANCE_OFFICER("Attendance Officer");
+
+    private final String displayName;
+
+    Role(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\Staff.java =====
+
+package group39.model;
+
+import java.time.LocalDate;
+
+/** Common superclass for all staff accounts. */
+public abstract class Staff extends User {
+    protected Staff(String id, String username, String password, String fullName,
+                    String phone, String email, AccountStatus status, LocalDate createdDate) {
+        super(id, username, password, fullName, phone, email, status, createdDate);
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\Student.java =====
+
+package group39.model;
+
+import group39.gui.student.StudentDashboard;
+import group39.util.DateUtil;
+import java.time.LocalDate;
+
+public class Student extends User {
+    public Student(String id, String username, String password, String fullName,
+                   String phone, String email, AccountStatus status, LocalDate createdDate) {
+        super(id, username, password, fullName, phone, email, status, createdDate);
+    }
+
+    @Override public Role getRole() { return Role.STUDENT; }
+
+    @Override public void openDashboard() {
+        new StudentDashboard(this).setVisible(true);
+    }
+
+    @Override public String toFileLine() {
+        return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
+                getRole().name(), getPhone(), getEmail(), "-", getStatus().name(),
+                DateUtil.formatDate(getCreatedDate()));
+    }
+
+    public static Student fromFileLine(String line) {
+        String[] p = User.parseParts(line, Role.STUDENT);
+        if (!"-".equals(p[7])) throw new IllegalArgumentException("Student discipline must be -.");
+        return new Student(p[0], p[1], p[2], p[3], p[5], p[6],
+                User.parseStatus(p[8]), User.parseCreatedDate(p[9]));
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\TrainingClass.java =====
+
+package group39.model;
+
+import group39.util.DateUtil;
+import group39.util.FormatUtil;
+import java.time.LocalDate;
+import java.time.LocalTime;
+
+public class TrainingClass extends BaseRecord {
+
+    private String className;
+    private Discipline discipline;
+    private String instructorId;
+    private LocalDate date;
+    private LocalTime startTime;
+    private LocalTime endTime;
+    private String room;
+    private int capacity;
+    private double fee;
+    private ClassStatus status;
+
+    public TrainingClass(String id, String className, Discipline discipline,
+                         String instructorId, LocalDate date, LocalTime startTime,
+                         LocalTime endTime, String room, int capacity,
+                         double fee, ClassStatus status) {
+        super(id);
+        this.className = className;
+        this.discipline = discipline;
+        this.instructorId = instructorId;
+        this.date = date;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.room = room;
+        this.capacity = capacity;
+        this.fee = fee;
+        this.status = status;
+    }
+
+    public String getClassId() { return getId(); }
+    public String getClassName() { return className; }
+    public Discipline getDiscipline() { return discipline; }
+    public String getInstructorId() { return instructorId; }
+    public LocalDate getDate() { return date; }
+    public LocalTime getStartTime() { return startTime; }
+    public LocalTime getEndTime() { return endTime; }
+    public String getRoom() { return room; }
+    public int getCapacity() { return capacity; }
+    public double getFee() { return fee; }
+    public ClassStatus getStatus() { return status; }
+
+    public void setClassName(String className) { this.className = className; }
+    public void setDiscipline(Discipline discipline) { this.discipline = discipline; }
+    public void setInstructorId(String instructorId) { this.instructorId = instructorId; }
+    public void setDate(LocalDate date) { this.date = date; }
+    public void setStartTime(LocalTime startTime) { this.startTime = startTime; }
+    public void setEndTime(LocalTime endTime) { this.endTime = endTime; }
+    public void setRoom(String room) { this.room = room; }
+    public void setCapacity(int capacity) { this.capacity = capacity; }
+    public void setFee(double fee) { this.fee = fee; }
+    public void setStatus(ClassStatus status) { this.status = status; }
+
+    @Override
+    public String toFileLine() {
+        return String.join("|",
+                getId(),
+                className,
+                discipline.name(),
+                instructorId,
+                DateUtil.formatDate(date),
+                DateUtil.formatTime(startTime),
+                DateUtil.formatTime(endTime),
+                room,
+                String.valueOf(capacity),
+                FormatUtil.decimal(fee, 2),
+                status.name()
+        );
+    }
+
+    public static TrainingClass fromFileLine(String line) {
+        if (line == null) {
+            throw new IllegalArgumentException("TrainingClass record is required.");
+        }
+        String[] parts = line.split("\\|", -1);
+        if (parts.length != 11) {
+            throw new IllegalArgumentException("TrainingClass record must contain 11 columns.");
+        }
+        try {
+            return new TrainingClass(
+                    parts[0].trim(),
+                    parts[1].trim(),
+                    Discipline.valueOf(parts[2].trim()),
+                    parts[3].trim(),
+                    DateUtil.parseDate(parts[4].trim()),
+                    DateUtil.parseTime(parts[5].trim()),
+                    DateUtil.parseTime(parts[6].trim()),
+                    parts[7].trim(),
+                    Integer.parseInt(parts[8].trim()),
+                    Double.parseDouble(parts[9].trim()),
+                    ClassStatus.valueOf(parts[10].trim())
+            );
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid TrainingClass record: " + ex.getMessage(), ex);
+        }
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\model\User.java =====
+
+package group39.model;
+
+import group39.util.DateUtil;
+import java.time.LocalDate;
+
+/** Shared account data. Concrete subclasses define the role and dashboard. */
+public abstract class User extends BaseRecord {
+    private String username;
+    private String password;
+    private String fullName;
+    private String phone;
+    private String email;
+    private AccountStatus status;
+    private LocalDate createdDate;
+
+    protected User(String id, String username, String password, String fullName,
+                   String phone, String email, AccountStatus status, LocalDate createdDate) {
+        super(id);
+        this.username = username;
+        this.password = password;
+        this.fullName = fullName;
+        this.phone = phone;
+        this.email = email;
+        this.status = status;
+        this.createdDate = createdDate;
+    }
+
+    public abstract Role getRole();
+    public abstract void openDashboard();
+
+    /** Converts a users.txt row to the correct concrete user class. */
+    public static User fromFileLine(String line) {
+        String[] parts = parseParts(line, null);
+        Role role;
+        try {
+            role = Role.valueOf(parts[4]);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Unknown user role: " + parts[4] + ".", ex);
+        }
+        switch (role) {
+            case MANAGER: return Manager.fromFileLine(line);
+            case ADMINISTRATOR: return Administrator.fromFileLine(line);
+            case INSTRUCTOR: return Instructor.fromFileLine(line);
+            case STUDENT: return Student.fromFileLine(line);
+            case FACILITIES_OFFICER: return FacilitiesOfficer.fromFileLine(line);
+            case ATTENDANCE_OFFICER: return AttendanceOfficer.fromFileLine(line);
+            default: throw new IllegalArgumentException("Unsupported user role.");
+        }
+    }
+
+    static String[] parseParts(String line, Role expectedRole) {
+        if (line == null) throw new IllegalArgumentException("User record is required.");
+        String[] parts = line.split("\\|", -1);
+        if (parts.length != 10) throw new IllegalArgumentException("A user record must contain 10 columns.");
+        if (expectedRole != null && !expectedRole.name().equals(parts[4])) {
+            throw new IllegalArgumentException("Invalid " + expectedRole.getDisplayName() + " role.");
+        }
+        for (int i : new int[]{0, 1, 2, 3, 4, 5, 6, 8, 9}) {
+            if (parts[i].trim().isEmpty()) throw new IllegalArgumentException("User record contains an empty required field.");
+        }
+        return parts;
+    }
+
+    static AccountStatus parseStatus(String value) {
+        try {
+            return AccountStatus.valueOf(value);
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Invalid account status.", ex);
+        }
+    }
+
+    static LocalDate parseCreatedDate(String value) {
+        return DateUtil.parseDate(value);
+    }
+
+    public String getUsername() { return username; }
+    public String getPassword() { return password; }
+    public String getFullName() { return fullName; }
+    public String getPhone() { return phone; }
+    public String getEmail() { return email; }
+    public AccountStatus getStatus() { return status; }
+    public LocalDate getCreatedDate() { return createdDate; }
+    public String getUserId() { return getId(); }
+
+    public void setUsername(String username) { this.username = username; }
+    public void setPassword(String password) { this.password = password; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
+    public void setPhone(String phone) { this.phone = phone; }
+    public void setEmail(String email) { this.email = email; }
+    public void setStatus(AccountStatus status) { this.status = status; }
+    public void setCreatedDate(LocalDate createdDate) { this.createdDate = createdDate; }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\service\ClassService.java =====
+
+package group39.service;
+
+import group39.model.ClassStatus;
+import group39.model.Discipline;
+import group39.model.TrainingClass;
+import group39.util.FileHandler;
+import group39.util.IdGenerator;
+import group39.util.Validator;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ClassService {
+
+    public static final String FILE = "classes.txt";
+    public static final String HEADER =
+            "classId|className|discipline|instructorId|date|startTime|endTime|room|capacity|fee|status";
+
+    public ClassService() {
+        FileHandler.ensureFile(FILE, HEADER);
+    }
+
+    public List<TrainingClass> getAllClasses() {
+        List<TrainingClass> list = new ArrayList<>();
+        for (String line : FileHandler.readLines(FILE)) {
+            try {
+                list.add(TrainingClass.fromFileLine(line));
+            } catch (IllegalArgumentException ex) {
+                System.err.println("Skipping invalid classes.txt record: " + ex.getMessage());
+            }
+        }
+        return list;
+    }
+
+    public TrainingClass findById(String classId) {
+        if (Validator.isBlank(classId)) {
+            return null;
+        }
+        String target = classId.trim();
+        for (TrainingClass tc : getAllClasses()) {
+            if (tc.getClassId().equalsIgnoreCase(target)) {
+                return tc;
+            }
+        }
+        return null;
+    }
+
+    public TrainingClass addClass(String className, Discipline discipline, String instructorId,
+                                  LocalDate date, LocalTime startTime, LocalTime endTime,
+                                  String room, int capacity, double fee) {
+        String cleanName = Validator.requireText("Class Name", className, 2, 100);
+        String cleanInstructorId = Validator.requireText("Instructor ID", instructorId, 1, 20);
+        String cleanRoom = Validator.requireText("Room", room, 1, 50);
+        validateScheduleAndNumbers(discipline, date, startTime, endTime, capacity, fee);
+
+        String newId = IdGenerator.next(FILE, "CLS");
+        TrainingClass created = new TrainingClass(
+                newId, cleanName, discipline, cleanInstructorId,
+                date, startTime, endTime, cleanRoom, capacity, fee, ClassStatus.AVAILABLE
+        );
+        FileHandler.appendLine(FILE, created.toFileLine());
+        return created;
+    }
+
+    public TrainingClass updateClass(String classId, String className, Discipline discipline,
+                                     String instructorId, LocalDate date, LocalTime startTime,
+                                     LocalTime endTime, String room, int capacity, double fee) {
+        String cleanId = Validator.requireText("Class ID", classId, 1, 20);
+        String cleanName = Validator.requireText("Class Name", className, 2, 100);
+        String cleanInstructorId = Validator.requireText("Instructor ID", instructorId, 1, 20);
+        String cleanRoom = Validator.requireText("Room", room, 1, 50);
+        validateScheduleAndNumbers(discipline, date, startTime, endTime, capacity, fee);
+
+        // Rule 1: Block all edits if any attendance record exists
+        if (new AttendanceService().hasAttendanceForClass(cleanId)) {
+            throw new IllegalStateException(
+                    "Cannot edit class " + cleanId + " because attendance has already been recorded."
+            );
+        }
+
+        List<TrainingClass> all = getAllClasses();
+        TrainingClass target = findInList(all, cleanId);
+        if (target == null) {
+            throw new IllegalArgumentException("Class not found: " + cleanId);
+        }
+        if (target.getStatus() == ClassStatus.CANCELLED) {
+            throw new IllegalStateException("Cannot edit a cancelled class.");
+        }
+
+        // Rule 2: If active bookings exist, only className, room, or capacity may change
+        int activeBookings = countActiveBookings(cleanId);
+        if (activeBookings > 0) {
+            boolean lockedFieldChanged =
+                    !target.getDiscipline().equals(discipline)
+                    || !target.getInstructorId().equals(cleanInstructorId)
+                    || !target.getDate().equals(date)
+                    || !target.getStartTime().equals(startTime)
+                    || !target.getEndTime().equals(endTime)
+                    || Double.compare(target.getFee(), fee) != 0;
+
+            if (lockedFieldChanged) {
+                throw new IllegalStateException(
+                        "Class " + cleanId + " has active bookings. Only class name, room, and capacity can be edited."
+                );
+            }
+            if (capacity < activeBookings) {
+                throw new IllegalArgumentException(
+                        "Capacity (" + capacity + ") cannot be less than active bookings (" + activeBookings + ")."
+                );
+            }
+        }
+
+        target.setClassName(cleanName);
+        target.setDiscipline(discipline);
+        target.setInstructorId(cleanInstructorId);
+        target.setDate(date);
+        target.setStartTime(startTime);
+        target.setEndTime(endTime);
+        target.setRoom(cleanRoom);
+        target.setCapacity(capacity);
+        target.setFee(fee);
+
+        saveAll(all);
+        return target;
+    }
+
+    public void cancelClass(String classId) {
+        String cleanId = Validator.requireText("Class ID", classId, 1, 20);
+
+        // Rule 1: Block cancellation if any attendance record exists
+        if (new AttendanceService().hasAttendanceForClass(cleanId)) {
+            throw new IllegalStateException(
+                    "Cannot cancel class " + cleanId + " because attendance has already been recorded."
+            );
+        }
+
+        List<TrainingClass> all = getAllClasses();
+        TrainingClass target = findInList(all, cleanId);
+        if (target == null) {
+            throw new IllegalArgumentException("Class not found: " + cleanId);
+        }
+        if (target.getStatus() == ClassStatus.CANCELLED) {
+            throw new IllegalStateException("Class " + cleanId + " is already cancelled.");
+        }
+
+        // Rule 3: Cancel all bookings first, then save class as CANCELLED
+        new BookingService().cancelAllByClass(cleanId);
+        target.setStatus(ClassStatus.CANCELLED);
+        saveAll(all);
+    }
+
+    // --- Helper methods ---
+
+    private int countActiveBookings(String classId) {
+        return new BookingService().countActiveBookings(classId);
+    }
+
+    private static TrainingClass findInList(List<TrainingClass> list, String classId) {
+        for (TrainingClass tc : list) {
+            if (tc.getClassId().equalsIgnoreCase(classId)) {
+                return tc;
+            }
+        }
+        return null;
+    }
+
+    private static void validateScheduleAndNumbers(Discipline discipline, LocalDate date,
+                                                   LocalTime startTime, LocalTime endTime,
+                                                   int capacity, double fee) {
+        if (discipline == null) {
+            throw new IllegalArgumentException("Discipline is required.");
+        }
+        if (date == null || startTime == null || endTime == null) {
+            throw new IllegalArgumentException("Date, start time, and end time are required.");
+        }
+        if (!endTime.isAfter(startTime)) {
+            throw new IllegalArgumentException("End time must be after start time.");
+        }
+        if (capacity <= 0) {
+            throw new IllegalArgumentException("Capacity must be greater than 0.");
+        }
+        if (fee < 0) {
+            throw new IllegalArgumentException("Fee cannot be negative.");
+        }
+    }
+
+    private void saveAll(List<TrainingClass> classes) {
+        List<String> lines = new ArrayList<>();
+        for (TrainingClass tc : classes) {
+            lines.add(tc.toFileLine());
+        }
+        FileHandler.writeAll(FILE, HEADER, lines);
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\service\UserService.java =====
+
+package group39.service;
+
+import group39.model.AccountStatus;
+import group39.model.Administrator;
+import group39.model.Role;
+import group39.model.User;
+import group39.model.Student;
+import group39.model.Staff;
+import group39.model.Instructor;
+import group39.model.FacilitiesOfficer;
+import group39.model.AttendanceOfficer;
+import group39.model.Discipline;
+import group39.util.DateUtil;
+import group39.util.FileHandler;
+import group39.util.IdGenerator;
+import group39.util.Validator;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Stateless service for users.txt. Every operation reads the current file state. */
+public class UserService {
+    // All user roles are stored in the same text file.
+    public static final String FILE = "users.txt";
+    // The column order must match User.fromFileLine().
+    public static final String HEADER = "userId|username|password|fullName|role|phone|email|discipline|status|createdDate";
+
+    public UserService() {
+        // Create users.txt with its header if missing.
+        FileHandler.ensureFile(FILE, HEADER);
+    }
+
+    // ================ LOGIN AND USER SEARCH ================
+    // Check username, password and ACTIVE status. Return null if login fails.
+    public User authenticate(String username, String password) {
+        if (username == null || password == null) return null;
+        // Ignore surrounding spaces in the username.
+        String target = username.trim();
+        for (User user : readUsers()) {
+            // Username is case-insensitive; password is case-sensitive.
+            if (user.getUsername().equalsIgnoreCase(target)
+                    && user.getPassword().equals(password)
+                    && user.getStatus() == AccountStatus.ACTIVE) {
+                return user;
+            }
+        }
+        return null;
+    }
+
+    // Find a user by ID, including inactive accounts.
+    public User findById(String userId) {
+        if (userId == null) return null;
+        String target = userId.trim();
+        for (User user : readUsers()) {
+            if (user.getUserId().equalsIgnoreCase(target)) return user;
+        }
+        return null;
+    }
+
+    // Return all users of the requested role, including inactive accounts.
+    public List<User> findByRole(Role role) {
+        // Collect matching users in a new list.
+        List<User> result = new ArrayList<>();
+        if (role == null) return result;
+        for (User user : readUsers()) {
+            if (user.getRole() == role) result.add(user);
+        }
+        return result;
+    }
+
+    // ================ ADMINISTRATOR CRUD (Manager) ================
+    /** Creates an ACTIVE administrator. Username uniqueness is global across all roles. */
+    public Administrator addAdministrator(String username, String password, String fullName,
+                                          String phone, String email) {
+        // Validate and clean the input before saving.
+        String cleanUsername = validateUsername(username);
+        String cleanPassword = validatePassword(password, false);
+        String cleanName = validateName(fullName);
+        String cleanPhone = validatePhone(phone);
+        String cleanEmail = validateEmail(email);
+        List<String> lines = FileHandler.readLines(FILE);
+        // Reject duplicate usernames, even for inactive accounts.
+        ensureUniqueUsername(lines, cleanUsername, null);
+
+        // Generate the next administrator ID.
+        String id = IdGenerator.next(FILE, "ADM");
+        // Create an ACTIVE account with todayâ€™s creation date.
+        Administrator administrator = new Administrator(id, cleanUsername, cleanPassword,
+                cleanName, cleanPhone, cleanEmail, AccountStatus.ACTIVE, DateUtil.today());
+        // Convert the object to text and append it to users.txt.
+        FileHandler.appendLine(FILE, administrator.toFileLine());
+        return administrator;
+    }
+
+    /** Updates an administrator; a blank password means keep the current password. */
+    public Administrator updateAdministrator(String administratorId, String username,
+                                             String password, String fullName,
+                                             String phone, String email) {
+        String id = Validator.requireText("Administrator ID", administratorId, 1, 20);
+        // Validate and clean the input before saving.
+        String cleanUsername = validateUsername(username);
+        String cleanName = validateName(fullName);
+        String cleanPhone = validatePhone(phone);
+        String cleanEmail = validateEmail(email);
+        // Blank password means keep the existing password.
+        String cleanPassword = (password == null || password.trim().isEmpty())
+                ? null : validatePassword(password, false);
+
+        List<String> lines = FileHandler.readLines(FILE);
+        // Ignore the account being updated when checking duplicates.
+        ensureUniqueUsername(lines, cleanUsername, id);
+        // Build a replacement list containing all records.
+        List<String> updated = new ArrayList<>();
+        Administrator result = null;
+        // Go through each record in the file.
+        for (String line : lines) {
+            // Split the record into columns; -1 keeps trailing empty values.
+            String[] columns = line.split("\\|", -1);
+            if (columns.length > 0 && columns[0].equalsIgnoreCase(id)) {
+                // Convert the matching text record into a User object.
+                User parsed = User.fromFileLine(line);
+                // Reject accounts of the wrong role.
+                if (!(parsed instanceof Administrator)) {
+                    throw new IllegalArgumentException("Administrator was not found.");
+                }
+                Administrator current = (Administrator) parsed;
+                // Update editable fields using setters (encapsulation).
+                current.setUsername(cleanUsername);
+                current.setFullName(cleanName);
+                current.setPhone(cleanPhone);
+                current.setEmail(cleanEmail);
+                // Change the password only when a new one was supplied.
+                if (cleanPassword != null) current.setPassword(cleanPassword);
+                // Remember the updated object to return to the caller.
+                result = current;
+                updated.add(current.toFileLine());
+            } else {
+                // Keep unrelated records unchanged.
+                updated.add(line);
+            }
+        }
+        if (result == null) throw new IllegalArgumentException("Administrator was not found.");
+        // Rewrite users.txt with the header and all updated records.
+        FileHandler.writeAll(FILE, HEADER, updated);
+        return result;
+    }
+    
+/** Soft-deletes an administrator by changing ACTIVE to INACTIVE. */
+    public void deactivateAdministrator(String administratorId) {
+        String id = Validator.requireText("Administrator ID", administratorId, 1, 20);
+        List<String> lines = FileHandler.readLines(FILE);
+        // Build a replacement list containing all records.
+        List<String> updated = new ArrayList<>();
+        // Track whether the requested account exists.
+        boolean found = false;
+        // Go through each record in the file.
+        for (String line : lines) {
+            // Split the record into columns; -1 keeps trailing empty values.
+            String[] columns = line.split("\\|", -1);
+            if (columns.length > 0 && columns[0].equalsIgnoreCase(id)) {
+                // Convert the matching text record into a User object.
+                User parsed = User.fromFileLine(line);
+                // Reject accounts of the wrong role.
+                if (!(parsed instanceof Administrator)) {
+                    throw new IllegalArgumentException("Administrator was not found.");
+                }
+                Administrator administrator = (Administrator) parsed;
+                if (administrator.getStatus() == AccountStatus.INACTIVE) {
+                    throw new IllegalArgumentException("Administrator is already inactive.");
+                }
+                // Soft delete: keep the ID and history, but block login.
+                administrator.setStatus(AccountStatus.INACTIVE);
+                updated.add(administrator.toFileLine());
+                found = true;
+            } else {
+                // Keep unrelated records unchanged.
+                updated.add(line);
+            }
+        }
+        if (!found) throw new IllegalArgumentException("Administrator was not found.");
+        // Rewrite users.txt with the header and all updated records.
+        FileHandler.writeAll(FILE, HEADER, updated);
+    }
+    
+    // ================ STUDENT CRUD (Administrator) ================
+    // Create a new student account with an STU ID.
+    public Student addStudent(String username,
+            String password, String fullName,
+            String phone, String email) {
+
+        // 1. Validate input
+        String cleanUsername = validateUsername(username);
+        String cleanPassword = validatePassword(password, false);
+        String cleanName = validateName(fullName);
+        String cleanPhone = validatePhone(phone);
+        String cleanEmail = validateEmail(email);
+
+        // 2. Check duplicate username
+        List<String> lines = FileHandler.readLines(FILE);
+        // Reject duplicate usernames, even for inactive accounts.
+        ensureUniqueUsername(lines, cleanUsername, null);
+
+        // 3. Generate student ID
+        String id = IdGenerator.next(FILE, "STU");
+
+        // 4. Create student object
+        Student student = new Student(
+            id, cleanUsername, cleanPassword,
+            cleanName, cleanPhone, cleanEmail,
+            AccountStatus.ACTIVE, DateUtil.today()
+        );
+
+        // 5. Save to text file
+        FileHandler.appendLine(FILE, student.toFileLine());
+
+        return student;
+    }
+
+    // Update student details; leave password unchanged if blank.
+    public Student updateStudent(String studentId, String username,
+            String password, String fullName,
+            String phone, String email) {
+
+        String id = Validator.requireText("Student ID", studentId, 1, 20);
+
+        // Validate and clean the input before saving.
+        String cleanUsername = validateUsername(username);
+        String cleanName = validateName(fullName);
+        String cleanPhone = validatePhone(phone);
+        String cleanEmail = validateEmail(email);
+
+        // Blank password means keep the existing password.
+        String cleanPassword = (password == null || password.trim().isEmpty())
+                ? null : validatePassword(password, false);
+
+        List<String> lines = FileHandler.readLines(FILE);
+        // Ignore the account being updated when checking duplicates.
+        ensureUniqueUsername(lines, cleanUsername, id);
+
+        // Build a replacement list containing all records.
+        List<String> updated = new ArrayList<>();
+        Student result = null;
+
+        // Go through each record in the file.
+        for (String line : lines) {
+            // Split the record into columns; -1 keeps trailing empty values.
+            String[] columns = line.split("\\|", -1);
+
+            if (columns.length > 0 && columns[0].equalsIgnoreCase(id)) {
+                // Convert the matching text record into a User object.
+                User parsed = User.fromFileLine(line);
+
+                // Reject accounts of the wrong role.
+                if (!(parsed instanceof Student)) {
+                    throw new IllegalArgumentException("Student was not found.");
+                }
+
+                Student current = (Student) parsed;
+
+                // Update editable fields using setters (encapsulation).
+                current.setUsername(cleanUsername);
+                current.setFullName(cleanName);
+                current.setPhone(cleanPhone);
+                current.setEmail(cleanEmail);
+
+                // Change the password only when a new one was supplied.
+                if (cleanPassword != null) {
+                    current.setPassword(cleanPassword);
+                }
+
+                // Remember the updated object to return to the caller.
+                result = current;
+                updated.add(current.toFileLine());
+
+            } else {
+                // Keep unrelated records unchanged.
+                updated.add(line);
+            }
+        }
+
+        if (result == null) {
+            throw new IllegalArgumentException("Student was not found.");
+        }
+
+        // Rewrite users.txt with the header and all updated records.
+        FileHandler.writeAll(FILE, HEADER, updated);
+
+        return result;
+    }
+   
+    // Soft-delete a student without removing their record.
+    public void deactivateStudent(String studentId) {
+
+        String id = Validator.requireText("Student ID", studentId, 1, 20);
+
+        List<String> lines = FileHandler.readLines(FILE);
+        // Build a replacement list containing all records.
+        List<String> updated = new ArrayList<>();
+
+        // Track whether the requested account exists.
+        boolean found = false;
+
+        // Go through each record in the file.
+        for (String line : lines) {
+            // Split the record into columns; -1 keeps trailing empty values.
+            String[] columns = line.split("\\|", -1);
+
+            if (columns[0].equalsIgnoreCase(id)) {
+                // Convert the matching text record into a User object.
+                User parsed = User.fromFileLine(line);
+
+                // Reject accounts of the wrong role.
+                if (!(parsed instanceof Student)) {
+                    throw new IllegalArgumentException("Student was not found.");
+                }
+
+                Student student = (Student) parsed;
+
+                if (student.getStatus() == AccountStatus.INACTIVE) {
+                    throw new IllegalArgumentException("Student is already inactive.");
+                }
+
+                // Soft delete: keep the ID and history, but block login.
+                student.setStatus(AccountStatus.INACTIVE);
+
+                updated.add(student.toFileLine());
+
+                found = true;
+
+            } else {
+                // Keep unrelated records unchanged.
+                updated.add(line);
+            }
+        }
+
+        if (!found) {
+            throw new IllegalArgumentException("Student was not found.");
+        }
+
+        // Rewrite users.txt with the header and all updated records.
+        FileHandler.writeAll(FILE, HEADER, updated);
+    }
+
+    // ================ STAFF CRUD (Administrator) ================
+    // Create one of the three allowed staff roles.
+    public Staff addStaff(Role role, String username,
+            String password, String fullName,
+            String phone, String email, Discipline discipline) {
+
+        // Validate and clean the input before saving.
+        String cleanUsername = validateUsername(username);
+        String cleanPassword = validatePassword(password, false);
+        String cleanName = validateName(fullName);
+        String cleanPhone = validatePhone(phone);
+        String cleanEmail = validateEmail(email);
+
+        List<String> lines = FileHandler.readLines(FILE);
+        // Reject duplicate usernames, even for inactive accounts.
+        ensureUniqueUsername(lines, cleanUsername, null);
+
+        // A Staff reference can hold any of the allowed staff subclasses.
+        Staff staff;
+
+        // Create the matching subclass with its role-specific ID prefix.
+        if (role == Role.INSTRUCTOR) {
+
+            // Instructors must have a discipline.
+            if (discipline == null) {
+                throw new IllegalArgumentException(
+                        "Discipline is required.");
+            }
+
+            staff = new Instructor(
+                    IdGenerator.next(FILE, "INS"),
+                    cleanUsername, cleanPassword,
+                    cleanName, cleanPhone, cleanEmail,
+                    AccountStatus.ACTIVE, DateUtil.today(),
+                    discipline);
+
+        } else if (role == Role.FACILITIES_OFFICER) {
+
+            staff = new FacilitiesOfficer(
+                    IdGenerator.next(FILE, "FAC"),
+                    cleanUsername, cleanPassword,
+                    cleanName, cleanPhone, cleanEmail,
+                    AccountStatus.ACTIVE, DateUtil.today());
+
+        } else if (role == Role.ATTENDANCE_OFFICER) {
+
+            staff = new AttendanceOfficer(
+                    IdGenerator.next(FILE, "ATT"),
+                    cleanUsername, cleanPassword,
+                    cleanName, cleanPhone, cleanEmail,
+                    AccountStatus.ACTIVE, DateUtil.today());
+
+        } else {
+            throw new IllegalArgumentException(
+                    "Invalid staff role.");
+        }
+
+        // Convert the object to text and append it to users.txt.
+        FileHandler.appendLine(FILE, staff.toFileLine());
+
+        return staff;
+    }
+
+    // Update staff details without changing the role or ID.
+    public Staff updateStaff(String staffId, String username,
+        String password, String fullName,
+        String phone, String email, Discipline discipline) {
+
+        String id = Validator.requireText("Staff ID", staffId, 1, 20);
+
+        // Validate and clean the input before saving.
+        String cleanUsername = validateUsername(username);
+        String cleanName = validateName(fullName);
+        String cleanPhone = validatePhone(phone);
+        String cleanEmail = validateEmail(email);
+
+        // Blank password means keep the existing password.
+        String cleanPassword = (password == null || password.trim().isEmpty())
+                ? null : validatePassword(password, false);
+
+        List<String> lines = FileHandler.readLines(FILE);
+        // Ignore the account being updated when checking duplicates.
+        ensureUniqueUsername(lines, cleanUsername, id);
+
+        // Build a replacement list containing all records.
+        List<String> updated = new ArrayList<>();
+        Staff result = null;
+
+        // Go through each record in the file.
+        for (String line : lines) {
+            // Split the record into columns; -1 keeps trailing empty values.
+            String[] columns = line.split("\\|", -1);
+
+            if (columns[0].equalsIgnoreCase(id)) {
+
+                // Load the account and check that its role is allowed.
+                Staff current = requireManageableStaff(
+                        User.fromFileLine(line));
+
+                // Update editable fields using setters (encapsulation).
+                current.setUsername(cleanUsername);
+                current.setFullName(cleanName);
+                current.setPhone(cleanPhone);
+                current.setEmail(cleanEmail);
+
+                // Change the password only when a new one was supplied.
+                if (cleanPassword != null) {
+                    current.setPassword(cleanPassword);
+                }
+
+                // Only instructors have a discipline field.
+                if (current instanceof Instructor) {
+
+                    // Instructors must have a discipline.
+                    if (discipline == null) {
+                        throw new IllegalArgumentException(
+                                "Discipline is required.");
+                    }
+
+                    // Cast Staff to Instructor to access its discipline setter.
+                    ((Instructor) current).setDiscipline(discipline);
+                }
+
+                // Remember the updated object to return to the caller.
+                result = current;
+                updated.add(current.toFileLine());
+
+            } else {
+                // Keep unrelated records unchanged.
+                updated.add(line);
+            }
+        }
+
+        if (result == null) {
+            throw new IllegalArgumentException("Staff was not found.");
+        }
+
+        // Rewrite users.txt with the header and all updated records.
+        FileHandler.writeAll(FILE, HEADER, updated);
+
+        return result;
+    }
+
+    // Load file records as User objects; skip and log invalid records.
+    private List<User> readUsers() {
+        List<User> users = new ArrayList<>();
+        for (String line : FileHandler.readLines(FILE)) {
+            try {
+                users.add(User.fromFileLine(line));
+            } catch (IllegalArgumentException ex) {
+                System.err.println("Skipping invalid users.txt record: " + ex.getMessage());
+            }
+        }
+        return users;
+    }
+
+    // Soft-delete a staff account, preserving its record.
+    public void deactivateStaff(String staffId) {
+
+        String id = Validator.requireText("Staff ID", staffId, 1, 20);
+
+        List<String> lines = FileHandler.readLines(FILE);
+        // Build a replacement list containing all records.
+        List<String> updated = new ArrayList<>();
+
+        // Track whether the requested account exists.
+        boolean found = false;
+
+        // Go through each record in the file.
+        for (String line : lines) {
+            // Split the record into columns; -1 keeps trailing empty values.
+            String[] columns = line.split("\\|", -1);
+
+            if (columns[0].equalsIgnoreCase(id)) {
+
+                // Load the account and check that its role is allowed.
+                Staff staff = requireManageableStaff(
+                        User.fromFileLine(line));
+
+                if (staff.getStatus() == AccountStatus.INACTIVE) {
+                    throw new IllegalArgumentException(
+                            "Staff is already inactive.");
+                }
+
+                // Soft delete: keep the ID and history, but block login.
+                staff.setStatus(AccountStatus.INACTIVE);
+
+                updated.add(staff.toFileLine());
+
+                found = true;
+
+            } else {
+                // Keep unrelated records unchanged.
+                updated.add(line);
+            }
+        }
+
+        if (!found) {
+            throw new IllegalArgumentException("Staff was not found.");
+        }
+
+        // Rewrite users.txt with the header and all updated records.
+        FileHandler.writeAll(FILE, HEADER, updated);
+    }
+
+    // Allow only instructors, facilities officers and attendance officers.
+    private Staff requireManageableStaff(User user) {
+
+        if (user instanceof Instructor
+                || user instanceof FacilitiesOfficer
+                || user instanceof AttendanceOfficer) {
+
+            return (Staff) user;
+        }
+
+        throw new IllegalArgumentException(
+                "Staff was not found or role is not allowed.");
+    }
+    
+    // ================ USERNAME AND INPUT VALIDATION ================
+    // Check username uniqueness across all roles, excluding the account being edited.
+    private void ensureUniqueUsername(List<String> lines, String username, String excludedId) {
+        // Go through each record in the file.
+        for (String line : lines) {
+            // Split the record into columns; -1 keeps trailing empty values.
+            String[] columns = line.split("\\|", -1);
+            // Do not count the account being edited as a duplicate.
+            boolean isExcludedRecord = excludedId != null && columns.length > 0
+                    && columns[0].equalsIgnoreCase(excludedId);
+            if (columns.length > 1 && columns[1].equalsIgnoreCase(username) && !isExcludedRecord) {
+                throw new IllegalArgumentException("Username is already in use.");
+            }
+        }
+    }
+
+    // Username: 4â€“20 letters, numbers or underscores.
+    private String validateUsername(String value) {
+        String clean = Validator.requireText("Username", value, 4, 20);
+        if (!Validator.isValidUsername(clean)) {
+            throw new IllegalArgumentException("Username must contain 4-20 letters, numbers, or underscores.");
+        }
+        return clean;
+    }
+
+    // Password: 6â€“50 characters; allow blank only when optional.
+    private String validatePassword(String value, boolean optional) {
+        if (optional && (value == null || value.trim().isEmpty())) return "";
+        String clean = Validator.requireText("Password", value, 6, 50);
+        if (!Validator.isValidPassword(clean)) {
+            throw new IllegalArgumentException("Password must be at least 6 characters and must not contain the | character.");
+        }
+        return clean;
+    }
+
+    // Full name: 2â€“50 characters, with permitted name punctuation.
+    private String validateName(String value) {
+        String clean = Validator.requireText("Full Name", value, 2, 50);
+        if (!Validator.isValidPersonName(clean)) {
+            throw new IllegalArgumentException("Full Name may contain letters, spaces, periods, apostrophes, and hyphens only.");
+        }
+        return clean;
+    }
+
+    // Phone: 9â€“12 digits.
+    private String validatePhone(String value) {
+        String clean = Validator.requireText("Phone", value, 9, 12);
+        if (!Validator.isValidPhone(clean)) {
+            throw new IllegalArgumentException("Phone must contain 9-12 digits.");
+        }
+        return clean;
+    }
+
+    // Email: check length and format.
+    private String validateEmail(String value) {
+        String clean = Validator.requireText("Email", value, 5, 254);
+        if (!Validator.isValidEmail(clean)) {
+            throw new IllegalArgumentException("Email format is invalid.");
+        }
+        return clean;
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\util\DateUtil.java =====
+
+package group39.util;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+
+/** The only place where application code obtains the current date/time or parses date/time text. */
+public final class DateUtil {
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
+    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
+            .withResolverStyle(ResolverStyle.STRICT);
+
+    private DateUtil() { }
+
+    public static LocalDate today() {
+        return LocalDate.now();
+    }
+
+    public static LocalDateTime now() {
+        return LocalDateTime.now();
+    }
+
+    public static LocalDate parseDate(String value) {
+        try {
+            return LocalDate.parse(value, DATE_FORMAT);
+        } catch (DateTimeParseException | NullPointerException ex) {
+            throw new IllegalArgumentException("Date must use yyyy-MM-dd format.", ex);
+        }
+    }
+
+    public static String formatDate(LocalDate value) {
+        if (value == null) throw new IllegalArgumentException("Date is required.");
+        return DATE_FORMAT.format(value);
+    }
+
+    public static LocalTime parseTime(String value) {
+        try {
+            return LocalTime.parse(value, TIME_FORMAT);
+        } catch (DateTimeParseException | NullPointerException ex) {
+            throw new IllegalArgumentException("Time must use HH:mm format.", ex);
+        }
+    }
+
+    public static String formatTime(LocalTime value) {
+        if (value == null) throw new IllegalArgumentException("Time is required.");
+        return TIME_FORMAT.format(value);
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\util\FileHandler.java =====
+
+package group39.util;
+
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Centralised UTF-8 access to text files stored in the project's data folder. */
+public final class FileHandler {
+    public static final String DATA_DIR = "data";
+
+    private FileHandler() { }
+
+    public static void ensureFile(String fileName, String header) {
+        Path path = resolve(fileName);
+        try {
+            Files.createDirectories(path.getParent());
+            if (Files.notExists(path) || Files.size(path) == 0L) {
+                Files.writeString(path, header + System.lineSeparator(), StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            }
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Unable to prepare data file " + fileName + ".", ex);
+        }
+    }
+
+    /** Returns data records only; the header and blank lines are omitted. */
+    public static List<String> readLines(String fileName) {
+        Path path = resolve(fileName);
+        try {
+            if (Files.notExists(path)) {
+                return new ArrayList<>();
+            }
+            List<String> all = Files.readAllLines(path, StandardCharsets.UTF_8);
+            List<String> records = new ArrayList<>();
+            for (int i = 1; i < all.size(); i++) {
+                String line = all.get(i);
+                if (line != null && !line.trim().isEmpty()) {
+                    records.add(line);
+                }
+            }
+            return records;
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Unable to read data file " + fileName + ".", ex);
+        }
+    }
+
+    public static void writeAll(String fileName, String header, List<String> lines) {
+        Path path = resolve(fileName);
+        try {
+            Files.createDirectories(path.getParent());
+            List<String> output = new ArrayList<>();
+            output.add(header);
+            if (lines != null) {
+                for (String line : lines) {
+                    if (line != null && !line.trim().isEmpty()) {
+                        output.add(line);
+                    }
+                }
+            }
+            Files.write(path, output, StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Unable to write data file " + fileName + ".", ex);
+        }
+    }
+
+    public static void appendLine(String fileName, String line) {
+        Path path = resolve(fileName);
+        if (line == null || line.trim().isEmpty() || line.contains("\n") || line.contains("\r")) {
+            throw new IllegalArgumentException("A valid data record is required.");
+        }
+        try {
+            if (Files.notExists(path)) {
+                throw new IOException("The data file has not been initialised. Call ensureFile first.");
+            }
+            // Insert a separator only if the existing file has no final newline.
+            String separator = "";
+            try (RandomAccessFile file = new RandomAccessFile(path.toFile(), "r")) {
+                if (file.length() > 0) {
+                    file.seek(file.length() - 1);
+                    int lastByte = file.read();
+                    if (lastByte != '\n' && lastByte != '\r') {
+                        separator = System.lineSeparator();
+                    }
+                }
+            }
+            Files.writeString(path, separator + line + System.lineSeparator(),
+                    StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Unable to append to data file " + fileName + ".", ex);
+        }
+    }
+
+    private static Path resolve(String fileName) {
+        if (fileName == null || fileName.trim().isEmpty()) {
+            throw new IllegalArgumentException("File name is required.");
+        }
+        Path name = Paths.get(fileName);
+        if (name.getNameCount() != 1 || name.isAbsolute() || fileName.contains("..")) {
+            throw new IllegalArgumentException("Use a plain file name without a folder path.");
+        }
+        return Paths.get(DATA_DIR).resolve(name);
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\util\FormatUtil.java =====
+
+package group39.util;
+
+import java.util.Locale;
+
+/** Locale-independent formatting for numbers stored in text files and shown in the UI. */
+public final class FormatUtil {
+    private FormatUtil() { }
+
+    public static String decimal(double value, int digits) {
+        if (digits < 0 || digits > 10) {
+            throw new IllegalArgumentException("Decimal digits must be between 0 and 10.");
+        }
+        return String.format(Locale.US, "%." + digits + "f", value);
+    }
+
+    public static String money(double value) {
+        return "RM " + decimal(value, 2);
+    }
+
+    public static String percent(double value) {
+        return decimal(value, 1) + "%";
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\util\IdGenerator.java =====
+
+package group39.util;
+
+import java.util.List;
+import java.util.Locale;
+
+/** Generates PREFIX + at least three digits, using the largest existing suffix. */
+public final class IdGenerator {
+    private IdGenerator() { }
+
+    public static String next(String fileName, String prefix) {
+        if (prefix == null || prefix.trim().isEmpty()) {
+            throw new IllegalArgumentException("ID prefix is required.");
+        }
+        int highest = 0;
+        List<String> lines = FileHandler.readLines(fileName);
+        for (String line : lines) {
+            if (line == null) continue;
+            String[] columns = line.split("\\|", -1);
+            if (columns.length == 0 || !columns[0].startsWith(prefix)) continue;
+            String suffix = columns[0].substring(prefix.length());
+            if (suffix.matches("\\d+")) {
+                try {
+                    highest = Math.max(highest, Integer.parseInt(suffix));
+                } catch (NumberFormatException ignored) {
+                    // A suffix larger than Integer.MAX_VALUE cannot be used as a practical next ID.
+                }
+            }
+        }
+        return String.format(Locale.US, "%s%03d", prefix, highest + 1);
+    }
+}
+
+===== C:\Users\User\Documents\NetBeansProjects\self-defence-academy-management-system\src\group39\util\Validator.java =====
+
+package group39.util;
+
+import java.math.BigDecimal;
+import java.time.format.DateTimeParseException;
+import java.util.regex.Pattern;
+
+/** Shared validation rules for user-entered form values. */
+public final class Validator {
+    private static final Pattern INTEGER = Pattern.compile("\\d+");
+    private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9_]{4,20}");
+    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
+    private static final Pattern PHONE = Pattern.compile("\\d{9,12}");
+    private static final Pattern PERSON_NAME = Pattern.compile("[\\p{L}][\\p{L} .'-]*");
+    private static final Pattern MONEY = Pattern.compile("\\d+(?:\\.\\d{1,2})?");
+
+    private Validator() { }
+
+    public static boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    public static boolean hasPipe(String value) {
+        return value != null && value.contains("|");
+    }
+
+    public static boolean isInteger(String value) {
+        return value != null && INTEGER.matcher(value.trim()).matches();
+    }
+
+    public static boolean isValidDate(String value) {
+        try {
+            DateUtil.parseDate(value);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    public static boolean isValidTime(String value) {
+        try {
+            DateUtil.parseTime(value);
+            return true;
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    public static boolean isValidMoney(String value) {
+        String text = value == null ? "" : value.trim();
+        if (!MONEY.matcher(text).matches()) return false;
+        try {
+            return new BigDecimal(text).compareTo(BigDecimal.ZERO) > 0;
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+    }
+
+    public static boolean isValidPersonName(String value) {
+        String text = value == null ? "" : value.trim();
+        return text.length() >= 2 && text.length() <= 50
+                && PERSON_NAME.matcher(text).matches();
+    }
+
+    public static boolean isValidEmail(String value) {
+        String text = value == null ? "" : value.trim();
+        return text.length() <= 254 && EMAIL.matcher(text).matches();
+    }
+
+    public static boolean isValidPhone(String value) {
+        return value != null && PHONE.matcher(value.trim()).matches();
+    }
+
+    public static boolean isValidUsername(String value) {
+        return value != null && USERNAME.matcher(value.trim()).matches();
+    }
+
+    public static boolean isValidPassword(String value) {
+        return !isBlank(value) && value.length() >= 6 && !hasPipe(value)
+                && !value.contains("\n") && !value.contains("\r");
+    }
+
+    public static String requireText(String fieldLabel, String value, int minLen, int maxLen) {
+        String label = (fieldLabel == null || fieldLabel.trim().isEmpty()) ? "Field" : fieldLabel.trim();
+        if (isBlank(value)) {
+            throw new IllegalArgumentException(label + " is required.");
+        }
+        String text = value.trim();
+        if (hasPipe(text)) {
+            throw new IllegalArgumentException(label + " must not contain the | character.");
+        }
+        if (text.contains("\n") || text.contains("\r")) {
+            throw new IllegalArgumentException(label + " must not contain line breaks.");
+        }
+        if (text.length() < minLen || text.length() > maxLen) {
+            throw new IllegalArgumentException(label + " must be " + minLen + "-" + maxLen + " characters.");
+        }
+        return text;
+    }
+}
