@@ -16,6 +16,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
+// Facilities Officer screen for tracking and updating all reported facility issues (update-only)
 public class FacilityProblemPanel extends BaseCrudPanel {
 
     private final FacilitiesOfficer currentUser;
@@ -70,6 +71,7 @@ public class FacilityProblemPanel extends BaseCrudPanel {
         return rows;
     }
 
+    // OOP: polymorphism - overrides BaseCrudPanel update hook to update status and resolution note
     @Override
     protected void onUpdate(String selectedId) {
         FacilityIssue existing = service.findById(selectedId);

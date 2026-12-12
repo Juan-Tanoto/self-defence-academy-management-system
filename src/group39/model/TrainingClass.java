@@ -5,6 +5,8 @@ import group39.util.FormatUtil;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+// OOP: inheritance & encapsulation - training class record stored in classes.txt
+
 public class TrainingClass extends BaseRecord {
 
     private String className;
@@ -58,6 +60,8 @@ public class TrainingClass extends BaseRecord {
     public void setFee(double fee) { this.fee = fee; }
     public void setStatus(ClassStatus status) { this.status = status; }
 
+    // OOP: polymorphism - serializes class fields into 11 pipe-delimited columns
+    
     @Override
     public String toFileLine() {
         return String.join("|",

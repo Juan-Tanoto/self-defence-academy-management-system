@@ -13,6 +13,8 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
+// Manages class schedules, conflict detection, booking protection, and cascading cancellations
+
 public class ClassService {
 
     public static final String FILE = "classes.txt";
@@ -100,6 +102,8 @@ public class ClassService {
         return created;
     }
 
+    // Locks classes with attendance; restricts booked classes to name, room, and capacity >= active bookings
+    
     public TrainingClass updateClass(String classId, String className, Discipline discipline,
                                      String instructorId, LocalDate date, LocalTime startTime,
                                      LocalTime endTime, String room, int capacity, double fee) {
@@ -165,6 +169,8 @@ public class ClassService {
         return target;
     }
 
+    // Cancels the class, cascades cancellation to active bookings, and refunds paid bookings
+    
     public void cancelClass(String classId) {
         String cleanId = Validator.requireText("Class ID", classId, 1, 20);
 
@@ -228,6 +234,8 @@ public class ClassService {
         }
     }
 
+    // Rejects overlapping time slots on the same date for the same instructor or same room
+    
     private static void validateNoConflicts(List<TrainingClass> all, String excludeClassId,
                                             String instructorId, String room,
                                             LocalDate date, LocalTime startTime, LocalTime endTime) {
@@ -258,6 +266,8 @@ public class ClassService {
         }
     }
 
+    // OOP: encapsulation - keeps direct file writes private so all updates pass validation first
+    
     private void saveAll(List<TrainingClass> classes) {
         List<String> lines = new ArrayList<>();
         for (TrainingClass tc : classes) {

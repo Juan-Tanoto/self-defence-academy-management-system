@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JLabel;
 
+// Read-only screen displaying student ratings and average score for the logged-in instructor
 public class ViewInstructorRatingPanel extends BaseCrudPanel {
 
     private final Instructor currentUser;
@@ -31,6 +32,7 @@ public class ViewInstructorRatingPanel extends BaseCrudPanel {
         refresh();
     }
 
+    // Loads instructor ratings and updates the footer average rating and total count
     @Override
     protected List<Object[]> loadRows(String keyword) {
         String kw = keyword == null ? "" : keyword.trim().toLowerCase();

@@ -15,6 +15,9 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
+
+// Shared login screen that authenticates all six SDAMS user roles
+
 public class LoginFrame extends JFrame {
 
     private final JTextField usernameField = new JTextField(18);
@@ -78,7 +81,9 @@ public class LoginFrame extends JFrame {
                 return;
             }
             dispose();
+            // OOP: polymorphism - opens the matching role dashboard at runtime without role checks
             user.openDashboard();
+            // Displays authentication or inactive-account errors without closing the application
         } catch (IllegalArgumentException | IllegalStateException ex) {
             Dialogs.error(this, ex.getMessage());
         }

@@ -17,6 +17,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
+// Instructor screen for reporting, editing, and deleting own OPEN facility issues
 public class IssueFacilityProblemPanel extends BaseCrudPanel {
 
     private final Instructor currentUser;
@@ -35,6 +36,7 @@ public class IssueFacilityProblemPanel extends BaseCrudPanel {
         refresh();
     }
 
+    // OOP: polymorphism - displays only issues reported by the logged-in instructor
     @Override
     protected List<Object[]> loadRows(String keyword) {
         String kw = keyword == null ? "" : keyword.trim().toLowerCase();

@@ -3,6 +3,8 @@ package group39.model;
 import group39.util.DateUtil;
 import java.time.LocalDate;
 
+// OOP: inheritance & encapsulation - facility problem record stored in facility_issues.txt
+
 public class FacilityIssue extends BaseRecord {
     private String reportedBy;
     private String location;
@@ -32,6 +34,8 @@ public class FacilityIssue extends BaseRecord {
         this.resolutionNote = clean(resolutionNote);
     }
 
+    // OOP: encapsulation - normalizes text input and converts "-" placeholders to empty strings
+    
     private static String clean(String s) {
         if (s == null) return "";
         String t = s.trim();
@@ -126,6 +130,8 @@ public class FacilityIssue extends BaseRecord {
         this.resolutionNote = clean(resolutionNote);
     }
 
+    // OOP: polymorphism - serializes issue fields into 11 pipe-delimited columns
+    
     @Override
     public String toFileLine() {
         return String.join("|",

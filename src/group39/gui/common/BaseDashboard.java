@@ -18,6 +18,9 @@ import javax.swing.JPanel;
 /**
  * Shared abstract base window for all role dashboards in SDAMS.
  */
+
+// OOP: abstraction - shared dashboard window layout for role-specific frames
+
 public abstract class BaseDashboard extends JFrame {
 
     private final User user;
@@ -71,6 +74,8 @@ public abstract class BaseDashboard extends JFrame {
         add(contentPanel, BorderLayout.CENTER);
     }
 
+   // Registers a sidebar button using a Supplier lambda to build a fresh panel on each click
+    
     protected final void addMenuItem(String label, Supplier<? extends JPanel> panelFactory) {
         JButton button = new JButton(label);
         button.setAlignmentX(LEFT_ALIGNMENT);

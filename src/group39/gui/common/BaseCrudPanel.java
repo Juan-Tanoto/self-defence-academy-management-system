@@ -25,6 +25,9 @@ import javax.swing.table.DefaultTableModel;
 /**
  * Shared abstract base panel for CRUD and report tables across SDAMS.
  */
+
+// OOP: abstraction - reusable CRUD table layout with search bar, table, and action buttons
+
 public abstract class BaseCrudPanel extends JPanel {
 
     private final JTextField searchField = new JTextField(24);
@@ -106,6 +109,9 @@ public abstract class BaseCrudPanel extends JPanel {
         });
     }
 
+    
+    // Subclasses supply their own filtered table rows
+    
     protected abstract List<Object[]> loadRows(String keyword);
 
     protected void onAdd() {
@@ -120,6 +126,9 @@ public abstract class BaseCrudPanel extends JPanel {
     protected void onReset() {
     }
 
+    
+    // Template method: reloads the table using the subclass implementation of loadRows()
+    
     protected final void refresh() {
         List<Object[]> rows = loadRows(searchField.getText());
         tableModel.setRowCount(0);

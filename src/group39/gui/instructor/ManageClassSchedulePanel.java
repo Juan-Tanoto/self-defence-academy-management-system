@@ -28,7 +28,7 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 
 public class ManageClassSchedulePanel extends BaseCrudPanel {
-
+    // OOP: association (external logged-in Instructor) and composition (owned ClassService)
     private final Instructor currentUser;
     private final ClassService classService = new ClassService();
 
@@ -39,7 +39,7 @@ public class ManageClassSchedulePanel extends BaseCrudPanel {
                 true, true, false
         );
         this.currentUser = user;
-
+        // Adds custom Cancel Class action to the shared BaseCrudPanel footer bar
         JButton cancelButton = new JButton("Cancel Class");
         cancelButton.addActionListener(event -> onCancelClass());
         getFooterBar().add(cancelButton);
@@ -47,6 +47,7 @@ public class ManageClassSchedulePanel extends BaseCrudPanel {
         refresh();
     }
 
+    // OOP: polymorphism - loads and filters only the logged-in instructor's classes
     @Override
     protected List<Object[]> loadRows(String keyword) {
         String kw = keyword == null ? "" : keyword.trim().toLowerCase();

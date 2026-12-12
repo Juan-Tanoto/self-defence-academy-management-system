@@ -12,6 +12,8 @@ import group39.util.Validator;
 import java.util.ArrayList;
 import java.util.List;
 
+// Manages facility issue reporting, validation, and enforced status lifecycle transitions
+
 public class FacilityIssueService {
     public static final String FILE = "facility_issues.txt";
     public static final String HEADER = "issueId|reportedBy|location|category|description|priority|status|reportedDate|updatedBy|updatedDate|resolutionNote";
@@ -89,6 +91,8 @@ public class FacilityIssueService {
         return issue;
     }
 
+    // Instructors can only edit their own issues while status is still OPEN
+    
     public void updateIssueByInstructor(String issueId, String instructorId, String location,
                                         IssueCategory category, String description, IssuePriority priority) {
         List<FacilityIssue> all = getAllIssues();
@@ -126,6 +130,8 @@ public class FacilityIssueService {
         saveAll(all);
     }
 
+    // Instructors can only delete their own issues while status is still OPEN
+    
     public void deleteIssueByInstructor(String issueId, String instructorId) {
         List<FacilityIssue> all = getAllIssues();
         FacilityIssue target = null;
@@ -157,6 +163,7 @@ public class FacilityIssueService {
         if (newStatus == null) {
             throw new IllegalArgumentException("Status is required.");
         }
+        // Instantiates UserService locally to verify an active Facilities Officer without circular dependencies
         User officer = new UserService().findById(officerId.trim());
             if (officer == null
             || !"FACILITIES_OFFICER".equalsIgnoreCase(String.valueOf(officer.getRole()))
@@ -175,7 +182,7 @@ public class FacilityIssueService {
         if (target == null) {
             throw new IllegalArgumentException("Facility issue not found.");
         }
-
+        // Enforces one-way lifecycle: OPEN -> IN_PROGRESS -> RESOLVED (no skipping, reverting, or reopening)
         IssueStatus current = target.getStatus();
         if (current == IssueStatus.OPEN && newStatus == IssueStatus.RESOLVED) {
             throw new IllegalArgumentException("Issue must be IN_PROGRESS before it can be marked RESOLVED.");
