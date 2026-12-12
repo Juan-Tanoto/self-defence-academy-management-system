@@ -12,7 +12,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JDialog;
 import javax.swing.DefaultListCellRenderer;
 
-/** One modal form handles both account creation and editing. */
+// Reusable dialog for adding and updating staff accounts
 final class StaffEditorDialog extends JDialog {
     private final UserService users;
     private final Staff existing;
@@ -32,7 +32,8 @@ final class StaffEditorDialog extends JDialog {
         DefaultListCellRenderer renderer = new DefaultListCellRenderer();
         roleBox.setRenderer((list, role, index, selected, focused) -> renderer.getListCellRendererComponent(
                         list, role == null ? "" : role.getDisplayName(), index, selected, focused));
-
+        
+        // Loads existing account details and prevents role changes during updates
         if (existing != null) {
             name.setText(existing.getFullName());
             username.setText(existing.getUsername());
@@ -53,7 +54,7 @@ final class StaffEditorDialog extends JDialog {
         pack();
         setLocationRelativeTo(owner);
     }
-
+    // Enables discipline selection only for instructor accounts
     private void updateDisciplineField() {
         boolean instructor = roleBox.getSelectedItem() == Role.INSTRUCTOR;
         disciplineBox.setEnabled(instructor);
@@ -66,6 +67,7 @@ final class StaffEditorDialog extends JDialog {
         return saved;
     }
 
+    // Saves a new or existing staff account through UserService
     private void save() {
         Role role = (Role) roleBox.getSelectedItem();
         Discipline discipline = (Discipline) disciplineBox.getSelectedItem();
@@ -86,6 +88,7 @@ final class StaffEditorDialog extends JDialog {
         } catch (RuntimeException ex) {
             Dialogs.error(this, "Unable to save staff: " + ex.getMessage());
         } finally {
+            // Clears the temporary password array from memory
             Arrays.fill(entered, '\0');
         }
     }

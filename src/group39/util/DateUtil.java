@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 
-/** The only place where application code obtains the current date/time or parses date/time text. */
+// Centralises date and time operations across the system
 public final class DateUtil {
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE;
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
@@ -15,6 +15,7 @@ public final class DateUtil {
 
     private DateUtil() { }
 
+    // Retrieves the current date and time
     public static LocalDate today() {
         return LocalDate.now();
     }
@@ -23,6 +24,7 @@ public final class DateUtil {
         return LocalDateTime.now();
     }
 
+    // Converts text into a date and validates its format
     public static LocalDate parseDate(String value) {
         try {
             return LocalDate.parse(value, DATE_FORMAT);
@@ -36,6 +38,7 @@ public final class DateUtil {
         return DATE_FORMAT.format(value);
     }
 
+    // Converts text into a time and validates its format
     public static LocalTime parseTime(String value) {
         try {
             return LocalTime.parse(value, TIME_FORMAT);

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import javax.swing.JPanel;
 
-/** Read-only staff report. Totals count ACTIVE accounts only, as required by the team agreement. */
+// Displays staff records and active staff totals
 public class StaffReportPanel extends JPanel {
     private static final Role[] STAFF_ROLES = {
         Role.ADMINISTRATOR, Role.INSTRUCTOR, Role.FACILITIES_OFFICER, Role.ATTENDANCE_OFFICER
@@ -28,7 +28,7 @@ public class StaffReportPanel extends JPanel {
         table.getTableHeader().setReorderingAllowed(false);
         refresh();
     }
-
+    
     private void refresh() {
         List<Object[]> rows = loadRows(searchField.getText());
         javax.swing.table.DefaultTableModel model =
@@ -39,6 +39,7 @@ public class StaffReportPanel extends JPanel {
         }
     }
 
+    // Retrieves staff records and filters them by role and keyword
     private List<Object[]> loadRows(String keyword) {
         List<Object[]> rows = new ArrayList<>();
         String search = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
@@ -49,6 +50,7 @@ public class StaffReportPanel extends JPanel {
             Role role = STAFF_ROLES[i];
             List<User> users = userService.findByRole(role);
             for (User user : users) {
+                // Counts active staff independently of the selected filters
                 if (user.getStatus() == AccountStatus.ACTIVE) activeTotals[i]++;
                 if (selectedRole != null && user.getRole() != selectedRole) continue;
                 String roleName = role.getDisplayName();
@@ -68,7 +70,8 @@ public class StaffReportPanel extends JPanel {
                 + "   |   Attendance Officers: " + activeTotals[3]);
         return rows;
     }
-
+    
+    // Converts the selected filter into a role or null for all roles
     private Role selectedRole() {
         int index = roleFilter.getSelectedIndex();
         return index <= 0 ? null : STAFF_ROLES[index - 1];

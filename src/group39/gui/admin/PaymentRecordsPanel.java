@@ -16,7 +16,7 @@ import java.util.Locale;
 import java.util.Map;
 import javax.swing.JTable;
 
-/** Read-only payment history for administrators. */
+// Displays read-only payment records for administrators
 public class PaymentRecordsPanel extends JPanel {
     private static final String ALL_STATUSES = "All";
     public PaymentRecordsPanel() {
@@ -50,11 +50,12 @@ public class PaymentRecordsPanel extends JPanel {
         String selectedStatus = (String) statusFilter.getSelectedItem();
         List<Object[]> rows = new ArrayList<>();
         try {
+            // Maps student IDs to names including inactive students
             Map<String, String> studentNames = new HashMap<>();
             for (User student : new UserService().findByRole(Role.STUDENT)) {
                 studentNames.put(student.getUserId().toUpperCase(Locale.ROOT), student.getFullName());
             }
-
+            // Retrieves payment records and applies the selected status filter
             for (Payment payment : new PaymentService().getAllPayments()) {
                 String status = payment.getStatus().name();
                 if (!ALL_STATUSES.equals(selectedStatus) && !status.equals(selectedStatus)) {
@@ -66,6 +67,7 @@ public class PaymentRecordsPanel extends JPanel {
                 String[] row = {payment.getPaymentId(), payment.getBookingId(), studentId,
                     studentName, FormatUtil.money(payment.getAmount()), DateUtil.formatDate(payment.getPaymentDate()),
                     payment.getMethod().name().replace('_', ' '), status};
+                // Includes records that match the search keyword
                 for (String field : row) {
                     if (field.toLowerCase(Locale.ROOT).contains(query)) {
                         rows.add(row);

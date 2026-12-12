@@ -17,11 +17,11 @@ import group39.util.Validator;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Stateless service for users.txt. Every operation reads the current file state. */
+// Stateless service that reads the current user records for each operation
 public class UserService {
-    // All user roles are stored in the same text file.
+    // All user roles are stored in the same text file
     public static final String FILE = "users.txt";
-    // The column order must match User.fromFileLine().
+    // Header must match the stored user record format
     public static final String HEADER = "userId|username|password|fullName|role|phone|email|discipline|status|createdDate";
 
     public UserService() {
@@ -30,13 +30,12 @@ public class UserService {
     }
 
     // ================ LOGIN AND USER SEARCH ================
-    // Check username, password and ACTIVE status. Return null if login fails.
+    // Check username, password and ACTIVE status. Return null if login fails
     public User authenticate(String username, String password) {
         if (username == null || password == null) return null;
-        // Ignore surrounding spaces in the username.
         String target = username.trim();
         for (User user : readUsers()) {
-            // Username is case-insensitive; password is case-sensitive.
+            // Username is case-insensitive but password is case-sensitive
             if (user.getUsername().equalsIgnoreCase(target)
                     && user.getPassword().equals(password)
                     && user.getStatus() == AccountStatus.ACTIVE) {
@@ -46,7 +45,7 @@ public class UserService {
         return null;
     }
 
-    // Find a user by ID, including inactive accounts.
+    // Find a user by ID, including inactive accounts
     public User findById(String userId) {
         if (userId == null) return null;
         String target = userId.trim();
@@ -56,7 +55,7 @@ public class UserService {
         return null;
     }
 
-    // Return all users of the requested role, including inactive accounts.
+    // Return all users of the requested role, including inactive accounts
     public List<User> findByRole(Role role) {
         // Collect matching users in a new list.
         List<User> result = new ArrayList<>();
@@ -68,7 +67,7 @@ public class UserService {
     }
 
     // ================ ADMINISTRATOR CRUD (Manager) ================
-    /** Creates an ACTIVE administrator. Username uniqueness is global across all roles. */
+    //Creates a new ACTIVE administrator
     public Administrator addAdministrator(String username, String password, String fullName,
                                           String phone, String email) {
         // Validate and clean the input before saving.
@@ -78,12 +77,11 @@ public class UserService {
         String cleanPhone = validatePhone(phone);
         String cleanEmail = validateEmail(email);
         List<String> lines = FileHandler.readLines(FILE);
-        // Reject duplicate usernames, even for inactive accounts.
+        // Reject duplicate usernames, even for inactive accounts
         ensureUniqueUsername(lines, cleanUsername, null);
 
-        // Generate the next administrator ID.
         String id = IdGenerator.next(FILE, "ADM");
-        // Create an ACTIVE account with today’s creation date.
+        // Create an ACTIVE account with today’s creation date
         Administrator administrator = new Administrator(id, cleanUsername, cleanPassword,
                 cleanName, cleanPhone, cleanEmail, AccountStatus.ACTIVE, DateUtil.today());
         // Convert the object to text and append it to users.txt.
@@ -91,75 +89,79 @@ public class UserService {
         return administrator;
     }
 
-    /** Updates an administrator; a blank password means keep the current password. */
+    // Updates an administrator without changing the ID or role
     public Administrator updateAdministrator(String administratorId, String username,
                                              String password, String fullName,
                                              String phone, String email) {
         String id = Validator.requireText("Administrator ID", administratorId, 1, 20);
+       
         // Validate and clean the input before saving.
         String cleanUsername = validateUsername(username);
         String cleanName = validateName(fullName);
         String cleanPhone = validatePhone(phone);
         String cleanEmail = validateEmail(email);
-        // Blank password means keep the existing password.
+       
+        // Keeps the existing password when no new password is provided
         String cleanPassword = (password == null || password.trim().isEmpty())
                 ? null : validatePassword(password, false);
 
         List<String> lines = FileHandler.readLines(FILE);
-        // Ignore the account being updated when checking duplicates.
+       
+        // Excludes the current account from the duplicate username check
         ensureUniqueUsername(lines, cleanUsername, id);
-        // Build a replacement list containing all records.
+       
+        // Build a replacement list containing all records
         List<String> updated = new ArrayList<>();
         Administrator result = null;
-        // Go through each record in the file.
+
+
         for (String line : lines) {
-            // Split the record into columns; -1 keeps trailing empty values.
+            // Split the record into columns; -1 keeps trailing empty values
             String[] columns = line.split("\\|", -1);
             if (columns.length > 0 && columns[0].equalsIgnoreCase(id)) {
-                // Convert the matching text record into a User object.
+                // Convert the matching text record into a User object
                 User parsed = User.fromFileLine(line);
+               
                 // Reject accounts of the wrong role.
                 if (!(parsed instanceof Administrator)) {
                     throw new IllegalArgumentException("Administrator was not found.");
                 }
                 Administrator current = (Administrator) parsed;
-                // Update editable fields using setters (encapsulation).
+               
+                // Update editable fields using setters (encapsulation)
                 current.setUsername(cleanUsername);
                 current.setFullName(cleanName);
                 current.setPhone(cleanPhone);
                 current.setEmail(cleanEmail);
-                // Change the password only when a new one was supplied.
+
+                // Change the password only when a new one was supplied
                 if (cleanPassword != null) current.setPassword(cleanPassword);
-                // Remember the updated object to return to the caller.
+                
+                // Remember the updated object to return to the caller
                 result = current;
                 updated.add(current.toFileLine());
             } else {
-                // Keep unrelated records unchanged.
+                // Keep unrelated records unchanged
                 updated.add(line);
             }
         }
         if (result == null) throw new IllegalArgumentException("Administrator was not found.");
-        // Rewrite users.txt with the header and all updated records.
+        // Rewrite users.txt with the header and all updated records
         FileHandler.writeAll(FILE, HEADER, updated);
         return result;
     }
     
-/** Soft-deletes an administrator by changing ACTIVE to INACTIVE. */
+// Deactivates an administrator
     public void deactivateAdministrator(String administratorId) {
         String id = Validator.requireText("Administrator ID", administratorId, 1, 20);
         List<String> lines = FileHandler.readLines(FILE);
-        // Build a replacement list containing all records.
         List<String> updated = new ArrayList<>();
-        // Track whether the requested account exists.
         boolean found = false;
-        // Go through each record in the file.
         for (String line : lines) {
-            // Split the record into columns; -1 keeps trailing empty values.
             String[] columns = line.split("\\|", -1);
             if (columns.length > 0 && columns[0].equalsIgnoreCase(id)) {
-                // Convert the matching text record into a User object.
                 User parsed = User.fromFileLine(line);
-                // Reject accounts of the wrong role.
+                // Prevents changes to accounts of the wrong role
                 if (!(parsed instanceof Administrator)) {
                     throw new IllegalArgumentException("Administrator was not found.");
                 }
@@ -167,22 +169,20 @@ public class UserService {
                 if (administrator.getStatus() == AccountStatus.INACTIVE) {
                     throw new IllegalArgumentException("Administrator is already inactive.");
                 }
-                // Soft delete: keep the ID and history, but block login.
+                // Soft delete preserves the ID and history while blocking login
                 administrator.setStatus(AccountStatus.INACTIVE);
                 updated.add(administrator.toFileLine());
                 found = true;
             } else {
-                // Keep unrelated records unchanged.
                 updated.add(line);
             }
         }
         if (!found) throw new IllegalArgumentException("Administrator was not found.");
-        // Rewrite users.txt with the header and all updated records.
         FileHandler.writeAll(FILE, HEADER, updated);
     }
     
-    // ================ STUDENT CRUD (Administrator) ================
-    // Create a new student account with an STU ID.
+// ================ STUDENT CRUD (Administrator) ================
+// Create a new active student
     public Student addStudent(String username,
             String password, String fullName,
             String phone, String email) {
@@ -215,64 +215,64 @@ public class UserService {
         return student;
     }
 
-    // Update student details; leave password unchanged if blank.
+    // Update student details; leave password unchanged if blank
     public Student updateStudent(String studentId, String username,
             String password, String fullName,
             String phone, String email) {
 
         String id = Validator.requireText("Student ID", studentId, 1, 20);
 
-        // Validate and clean the input before saving.
+        // Validate and clean the input before saving
         String cleanUsername = validateUsername(username);
         String cleanName = validateName(fullName);
         String cleanPhone = validatePhone(phone);
         String cleanEmail = validateEmail(email);
 
-        // Blank password means keep the existing password.
+        // Blank password means keep the existing password
         String cleanPassword = (password == null || password.trim().isEmpty())
                 ? null : validatePassword(password, false);
 
         List<String> lines = FileHandler.readLines(FILE);
-        // Ignore the account being updated when checking duplicates.
+        // Ignore the account being updated when checking duplicates
         ensureUniqueUsername(lines, cleanUsername, id);
 
-        // Build a replacement list containing all records.
+        // Build a replacement list containing all records
         List<String> updated = new ArrayList<>();
         Student result = null;
 
-        // Go through each record in the file.
+        // Go through each record in the file
         for (String line : lines) {
-            // Split the record into columns; -1 keeps trailing empty values.
+            // Split the record into columns; -1 keeps trailing empty values
             String[] columns = line.split("\\|", -1);
 
             if (columns.length > 0 && columns[0].equalsIgnoreCase(id)) {
-                // Convert the matching text record into a User object.
+                // Convert the matching text record into a User object
                 User parsed = User.fromFileLine(line);
 
-                // Reject accounts of the wrong role.
+                // Reject accounts of the wrong role
                 if (!(parsed instanceof Student)) {
                     throw new IllegalArgumentException("Student was not found.");
                 }
 
                 Student current = (Student) parsed;
 
-                // Update editable fields using setters (encapsulation).
+                // Update editable fields using setters (encapsulation)
                 current.setUsername(cleanUsername);
                 current.setFullName(cleanName);
                 current.setPhone(cleanPhone);
                 current.setEmail(cleanEmail);
 
-                // Change the password only when a new one was supplied.
+                // Change the password only when a new one was supplied
                 if (cleanPassword != null) {
                     current.setPassword(cleanPassword);
                 }
 
-                // Remember the updated object to return to the caller.
+                // Remember the updated object to return to the caller
                 result = current;
                 updated.add(current.toFileLine());
 
             } else {
-                // Keep unrelated records unchanged.
+                // Keep unrelated records unchanged
                 updated.add(line);
             }
         }
@@ -281,34 +281,34 @@ public class UserService {
             throw new IllegalArgumentException("Student was not found.");
         }
 
-        // Rewrite users.txt with the header and all updated records.
+        // Rewrite users.txt with the header and all updated records
         FileHandler.writeAll(FILE, HEADER, updated);
 
         return result;
     }
    
-    // Soft-delete a student without removing their record.
+    // Deactivates a student
     public void deactivateStudent(String studentId) {
 
         String id = Validator.requireText("Student ID", studentId, 1, 20);
 
         List<String> lines = FileHandler.readLines(FILE);
-        // Build a replacement list containing all records.
+        // Build a replacement list containing all records
         List<String> updated = new ArrayList<>();
 
-        // Track whether the requested account exists.
+        // Track whether the requested account exists
         boolean found = false;
 
         // Go through each record in the file.
         for (String line : lines) {
-            // Split the record into columns; -1 keeps trailing empty values.
+            // Split the record into columns; -1 keeps trailing empty values
             String[] columns = line.split("\\|", -1);
 
             if (columns[0].equalsIgnoreCase(id)) {
-                // Convert the matching text record into a User object.
+                // Convert the matching text record into a User object
                 User parsed = User.fromFileLine(line);
 
-                // Reject accounts of the wrong role.
+                // Reject accounts of the wrong role
                 if (!(parsed instanceof Student)) {
                     throw new IllegalArgumentException("Student was not found.");
                 }
@@ -319,7 +319,7 @@ public class UserService {
                     throw new IllegalArgumentException("Student is already inactive.");
                 }
 
-                // Soft delete: keep the ID and history, but block login.
+                // Soft delete: keep the ID and history, but block login
                 student.setStatus(AccountStatus.INACTIVE);
 
                 updated.add(student.toFileLine());
@@ -327,7 +327,7 @@ public class UserService {
                 found = true;
 
             } else {
-                // Keep unrelated records unchanged.
+                // Keep unrelated records unchanged
                 updated.add(line);
             }
         }
@@ -336,17 +336,17 @@ public class UserService {
             throw new IllegalArgumentException("Student was not found.");
         }
 
-        // Rewrite users.txt with the header and all updated records.
+        // Rewrite users.txt with the header and all updated records
         FileHandler.writeAll(FILE, HEADER, updated);
     }
 
-    // ================ STAFF CRUD (Administrator) ================
-    // Create one of the three allowed staff roles.
+// ================ STAFF CRUD (Administrator) ================
+// Create one of the three allowed staff roles.
     public Staff addStaff(Role role, String username,
             String password, String fullName,
             String phone, String email, Discipline discipline) {
 
-        // Validate and clean the input before saving.
+        // Validate and clean the input before saving
         String cleanUsername = validateUsername(username);
         String cleanPassword = validatePassword(password, false);
         String cleanName = validateName(fullName);
@@ -354,16 +354,16 @@ public class UserService {
         String cleanEmail = validateEmail(email);
 
         List<String> lines = FileHandler.readLines(FILE);
-        // Reject duplicate usernames, even for inactive accounts.
+        // Reject duplicate usernames, even for inactive accounts
         ensureUniqueUsername(lines, cleanUsername, null);
 
-        // A Staff reference can hold any of the allowed staff subclasses.
+        // A Staff reference can hold any of the allowed staff subclasses
         Staff staff;
 
-        // Create the matching subclass with its role-specific ID prefix.
+        // Create the matching subclass with its role-specific ID prefix
         if (role == Role.INSTRUCTOR) {
 
-            // Instructors must have a discipline.
+            // Instructors must have a discipline
             if (discipline == null) {
                 throw new IllegalArgumentException(
                         "Discipline is required.");
@@ -397,78 +397,78 @@ public class UserService {
                     "Invalid staff role.");
         }
 
-        // Convert the object to text and append it to users.txt.
+        // Convert the object to text and append it to users.txt
         FileHandler.appendLine(FILE, staff.toFileLine());
 
         return staff;
     }
 
-    // Update staff details without changing the role or ID.
+    // Update staff details without changing the role or ID
     public Staff updateStaff(String staffId, String username,
         String password, String fullName,
         String phone, String email, Discipline discipline) {
 
         String id = Validator.requireText("Staff ID", staffId, 1, 20);
 
-        // Validate and clean the input before saving.
+        // Validate and clean the input before saving
         String cleanUsername = validateUsername(username);
         String cleanName = validateName(fullName);
         String cleanPhone = validatePhone(phone);
         String cleanEmail = validateEmail(email);
 
-        // Blank password means keep the existing password.
+        // Blank password means keep the existing password
         String cleanPassword = (password == null || password.trim().isEmpty())
                 ? null : validatePassword(password, false);
 
         List<String> lines = FileHandler.readLines(FILE);
-        // Ignore the account being updated when checking duplicates.
+        // Ignore the account being updated when checking duplicates
         ensureUniqueUsername(lines, cleanUsername, id);
 
-        // Build a replacement list containing all records.
+        // Build a replacement list containing all records
         List<String> updated = new ArrayList<>();
         Staff result = null;
 
-        // Go through each record in the file.
+        // Go through each record in the file
         for (String line : lines) {
-            // Split the record into columns; -1 keeps trailing empty values.
+            // Split the record into columns; -1 keeps trailing empty values
             String[] columns = line.split("\\|", -1);
 
             if (columns[0].equalsIgnoreCase(id)) {
 
-                // Load the account and check that its role is allowed.
+                // Load the account and check that its role is allowed
                 Staff current = requireManageableStaff(
                         User.fromFileLine(line));
 
-                // Update editable fields using setters (encapsulation).
+                // Update editable fields using setters (encapsulation)
                 current.setUsername(cleanUsername);
                 current.setFullName(cleanName);
                 current.setPhone(cleanPhone);
                 current.setEmail(cleanEmail);
 
-                // Change the password only when a new one was supplied.
+                // Change the password only when a new one was supplied
                 if (cleanPassword != null) {
                     current.setPassword(cleanPassword);
                 }
 
-                // Only instructors have a discipline field.
+                // Only instructors have a discipline field
                 if (current instanceof Instructor) {
 
-                    // Instructors must have a discipline.
+                    // Instructors must have a discipline
                     if (discipline == null) {
                         throw new IllegalArgumentException(
                                 "Discipline is required.");
                     }
 
-                    // Cast Staff to Instructor to access its discipline setter.
+                    // Cast Staff to Instructor to access its discipline setter
                     ((Instructor) current).setDiscipline(discipline);
                 }
 
-                // Remember the updated object to return to the caller.
+                // Remember the updated object to return to the caller
                 result = current;
                 updated.add(current.toFileLine());
 
             } else {
-                // Keep unrelated records unchanged.
+                // Keep unrelated records unchanged
                 updated.add(line);
             }
         }
@@ -477,13 +477,13 @@ public class UserService {
             throw new IllegalArgumentException("Staff was not found.");
         }
 
-        // Rewrite users.txt with the header and all updated records.
+        // Rewrite users.txt with the header and all updated records
         FileHandler.writeAll(FILE, HEADER, updated);
 
         return result;
     }
 
-    // Load file records as User objects; skip and log invalid records.
+    // Load file records as User objects; skip and log invalid records
     private List<User> readUsers() {
         List<User> users = new ArrayList<>();
         for (String line : FileHandler.readLines(FILE)) {
@@ -496,26 +496,26 @@ public class UserService {
         return users;
     }
 
-    // Soft-delete a staff account, preserving its record.
+    //Deactivate a staff
     public void deactivateStaff(String staffId) {
 
         String id = Validator.requireText("Staff ID", staffId, 1, 20);
 
         List<String> lines = FileHandler.readLines(FILE);
-        // Build a replacement list containing all records.
+        // Build a replacement list containing all records
         List<String> updated = new ArrayList<>();
 
-        // Track whether the requested account exists.
+        // Track whether the requested account exists
         boolean found = false;
 
-        // Go through each record in the file.
+        // Go through each record in the file
         for (String line : lines) {
-            // Split the record into columns; -1 keeps trailing empty values.
+            // Split the record into columns; -1 keeps trailing empty values
             String[] columns = line.split("\\|", -1);
 
             if (columns[0].equalsIgnoreCase(id)) {
 
-                // Load the account and check that its role is allowed.
+                // Load the account and check that its role is allowed
                 Staff staff = requireManageableStaff(
                         User.fromFileLine(line));
 
@@ -524,7 +524,7 @@ public class UserService {
                             "Staff is already inactive.");
                 }
 
-                // Soft delete: keep the ID and history, but block login.
+                // Soft delete: keep the ID and history, but block login
                 staff.setStatus(AccountStatus.INACTIVE);
 
                 updated.add(staff.toFileLine());
@@ -532,7 +532,7 @@ public class UserService {
                 found = true;
 
             } else {
-                // Keep unrelated records unchanged.
+                // Keep unrelated records unchanged
                 updated.add(line);
             }
         }
@@ -541,11 +541,11 @@ public class UserService {
             throw new IllegalArgumentException("Staff was not found.");
         }
 
-        // Rewrite users.txt with the header and all updated records.
+        // Rewrite users.txt with the header and all updated records
         FileHandler.writeAll(FILE, HEADER, updated);
     }
 
-    // Allow only instructors, facilities officers and attendance officers.
+    // Allow only instructors, facilities officers and attendance officers
     private Staff requireManageableStaff(User user) {
 
         if (user instanceof Instructor
@@ -560,13 +560,13 @@ public class UserService {
     }
     
     // ================ USERNAME AND INPUT VALIDATION ================
-    // Check username uniqueness across all roles, excluding the account being edited.
+    // Check username uniqueness across all roles, excluding the account being edited
     private void ensureUniqueUsername(List<String> lines, String username, String excludedId) {
-        // Go through each record in the file.
+        // Go through each record in the file
         for (String line : lines) {
-            // Split the record into columns; -1 keeps trailing empty values.
+            // Split the record into columns; -1 keeps trailing empty values
             String[] columns = line.split("\\|", -1);
-            // Do not count the account being edited as a duplicate.
+            // Do not count the account being edited as a duplicate
             boolean isExcludedRecord = excludedId != null && columns.length > 0
                     && columns[0].equalsIgnoreCase(excludedId);
             if (columns.length > 1 && columns[1].equalsIgnoreCase(username) && !isExcludedRecord) {
@@ -575,7 +575,7 @@ public class UserService {
         }
     }
 
-    // Username: 4–20 letters, numbers or underscores.
+    // Username: 4–20 letters, numbers or underscores
     private String validateUsername(String value) {
         String clean = Validator.requireText("Username", value, 4, 20);
         if (!Validator.isValidUsername(clean)) {
@@ -584,7 +584,7 @@ public class UserService {
         return clean;
     }
 
-    // Password: 6–50 characters; allow blank only when optional.
+    // Password: 6–50 characters; allow blank only when optional
     private String validatePassword(String value, boolean optional) {
         if (optional && (value == null || value.trim().isEmpty())) return "";
         String clean = Validator.requireText("Password", value, 6, 50);
@@ -594,7 +594,7 @@ public class UserService {
         return clean;
     }
 
-    // Full name: 2–50 characters, with permitted name punctuation.
+    // Full name: 2–50 characters, with permitted name punctuation
     private String validateName(String value) {
         String clean = Validator.requireText("Full Name", value, 2, 50);
         if (!Validator.isValidPersonName(clean)) {
@@ -603,7 +603,7 @@ public class UserService {
         return clean;
     }
 
-    // Phone: 9–12 digits.
+    // Phone: 9–12 digits
     private String validatePhone(String value) {
         String clean = Validator.requireText("Phone", value, 9, 12);
         if (!Validator.isValidPhone(clean)) {
@@ -612,7 +612,7 @@ public class UserService {
         return clean;
     }
 
-    // Email: check length and format.
+    // Email: check length and format
     private String validateEmail(String value) {
         String clean = Validator.requireText("Email", value, 5, 254);
         if (!Validator.isValidEmail(clean)) {

@@ -11,13 +11,16 @@ public class FacilitiesOfficer extends Staff {
         super(id, username, password, fullName, phone, email, status, createdDate);
     }
 
-    @Override public Role getRole() { return Role.FACILITIES_OFFICER; }
+    @Override 
+    public Role getRole() { return Role.FACILITIES_OFFICER; }
 
-    @Override public void openDashboard() {
+    @Override 
+    public void openDashboard() {
         new FacilitiesOfficerDashboard(this).setVisible(true);
     }
 
-    @Override public String toFileLine() {
+    @Override 
+    public String toFileLine() {
         return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
                 getRole().name(), getPhone(), getEmail(), "-", getStatus().name(),
                 DateUtil.formatDate(getCreatedDate()));

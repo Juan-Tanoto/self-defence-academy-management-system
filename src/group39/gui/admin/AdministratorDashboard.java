@@ -7,7 +7,7 @@ import java.awt.BorderLayout;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-/** Administrator navigation with an editable Swing form. */
+// Provides navigation between administrator features
 public class AdministratorDashboard extends JFrame {
     private final Administrator user;
 
@@ -18,9 +18,11 @@ public class AdministratorDashboard extends JFrame {
         userLabel.setText(user.getFullName());
         setSize(1000, 650);
         setLocationRelativeTo(null);
+        // Displays Manage Staff as the default page
         showPanel(new ManageStaffPanel());
     }
-
+    
+    // Replaces the current content panel without reopening the dashboard
     private void showPanel(JPanel panel) {
         contentPanel.removeAll();
         contentPanel.add(panel, BorderLayout.CENTER);

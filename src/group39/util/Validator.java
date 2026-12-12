@@ -1,11 +1,12 @@
 package group39.util;
 
 import java.math.BigDecimal;
-import java.time.format.DateTimeParseException;
 import java.util.regex.Pattern;
 
-/** Shared validation rules for user-entered form values. */
+// Used to provide shared input validation rules for all modules
 public final class Validator {
+
+    // Regular expression patterns for different input formats
     private static final Pattern INTEGER = Pattern.compile("\\d+");
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z0-9_]{4,20}");
     private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
@@ -27,6 +28,7 @@ public final class Validator {
         return value != null && INTEGER.matcher(value.trim()).matches();
     }
 
+    // Validates date and time formats using DateUtil
     public static boolean isValidDate(String value) {
         try {
             DateUtil.parseDate(value);
@@ -45,6 +47,7 @@ public final class Validator {
         }
     }
 
+    // Ensures money values are positive with at most two decimal places
     public static boolean isValidMoney(String value) {
         String text = value == null ? "" : value.trim();
         if (!MONEY.matcher(text).matches()) return false;
@@ -54,7 +57,7 @@ public final class Validator {
             return false;
         }
     }
-
+    // Validates personal and account information
     public static boolean isValidPersonName(String value) {
         String text = value == null ? "" : value.trim();
         return text.length() >= 2 && text.length() <= 50
@@ -78,7 +81,8 @@ public final class Validator {
         return !isBlank(value) && value.length() >= 6 && !hasPipe(value)
                 && !value.contains("\n") && !value.contains("\r");
     }
-
+    
+    // Validates required text and rejects characters that may affect file storage
     public static String requireText(String fieldLabel, String value, int minLen, int maxLen) {
         String label = (fieldLabel == null || fieldLabel.trim().isEmpty()) ? "Field" : fieldLabel.trim();
         if (isBlank(value)) {

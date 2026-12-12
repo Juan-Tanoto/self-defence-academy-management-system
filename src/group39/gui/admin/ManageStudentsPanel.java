@@ -12,7 +12,7 @@ import java.util.Locale;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 
-/** Lists active and inactive student accounts for the Administrator. */
+// Allows the administrator to manage student accounts
 public class ManageStudentsPanel extends JPanel {
     private final UserService users = new UserService();
 

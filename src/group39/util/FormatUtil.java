@@ -2,10 +2,11 @@ package group39.util;
 
 import java.util.Locale;
 
-/** Locale-independent formatting for numbers stored in text files and shown in the UI. */
+// Used to provide consistent number formatting for text files and the GUI
 public final class FormatUtil {
     private FormatUtil() { }
 
+    // Formats decimal numbers using a fixed number of decimal places
     public static String decimal(double value, int digits) {
         if (digits < 0 || digits > 10) {
             throw new IllegalArgumentException("Decimal digits must be between 0 and 10.");

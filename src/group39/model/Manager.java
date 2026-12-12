@@ -10,18 +10,26 @@ public class Manager extends Staff {
         super(id, username, password, fullName, phone, email, status, createdDate);
     }
 
-    @Override public Role getRole() { return Role.MANAGER; }
+    @Override 
+    public Role getRole() { 
+        return Role.MANAGER; 
+    }
 
-    @Override public void openDashboard() {
+    // Opens the manager dashboard after successful login
+    @Override 
+    public void openDashboard() {
         new ManagerDashboard(this).setVisible(true);
     }
 
-    @Override public String toFileLine() {
+    // Converts the manager object into a text file record
+    @Override 
+    public String toFileLine() {
         return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
                 getRole().name(), getPhone(), getEmail(), "-", getStatus().name(),
                 DateUtil.formatDate(getCreatedDate()));
     }
 
+    // Reconstructs a manager object from the stored record 
     public static Manager fromFileLine(String line) {
         String[] p = User.parseParts(line, Role.MANAGER);
         if (!"-".equals(p[7])) throw new IllegalArgumentException("Manager discipline must be -.");

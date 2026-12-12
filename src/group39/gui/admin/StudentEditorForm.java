@@ -10,7 +10,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 
-/** Student account fields shared by the Add and Update dialogs. */
+// Reusable form for adding and updating student accounts
 final class StudentEditorForm extends JPanel {
     private final UserService users;
     private final Student existing;
@@ -22,6 +22,7 @@ final class StudentEditorForm extends JPanel {
         this.existing = existing;
         initComponents();
         setBorder(BorderFactory.createEmptyBorder(16, 18, 12, 18));
+        // Loads existing student details when updating an account  
         if (existing != null) {
             lblDialogTitle.setText("Update Student - " + existing.getUserId());
             passwordHintLabel.setText("Leave the password blank to keep the current password.");
@@ -31,7 +32,7 @@ final class StudentEditorForm extends JPanel {
             email.setText(existing.getEmail());
         }
     }
-
+    // Displays the form in a modal dialog and returns the save result
     boolean showDialog(Window owner) {
         saved = false;
         dialog = new JDialog(owner, lblDialogTitle.getText(), Dialog.ModalityType.APPLICATION_MODAL);
@@ -56,7 +57,8 @@ final class StudentEditorForm extends JPanel {
             Dialogs.error(dialog, "Unable to save student: " + ex.getMessage());
         }
     }
-
+    
+    // Creates or updates a student account through UserService
     void saveStudent() {
         char[] entered = password.getPassword();
         try {

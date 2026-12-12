@@ -3,7 +3,7 @@ package group39.util;
 import java.util.List;
 import java.util.Locale;
 
-/** Generates PREFIX + at least three digits, using the largest existing suffix. */
+// Generates unique IDs based on the highest existing ID
 public final class IdGenerator {
     private IdGenerator() { }
 
@@ -13,6 +13,8 @@ public final class IdGenerator {
         }
         int highest = 0;
         List<String> lines = FileHandler.readLines(fileName);
+
+        // Finds the highest numeric suffix with the matching prefix
         for (String line : lines) {
             if (line == null) continue;
             String[] columns = line.split("\\|", -1);
@@ -22,10 +24,11 @@ public final class IdGenerator {
                 try {
                     highest = Math.max(highest, Integer.parseInt(suffix));
                 } catch (NumberFormatException ignored) {
-                    // A suffix larger than Integer.MAX_VALUE cannot be used as a practical next ID.
+                    // Ignores suffixes exceeding the maximum integer value
                 }
             }
         }
+        // Generates the next ID with at least three digits
         return String.format(Locale.US, "%s%03d", prefix, highest + 1);
     }
 }

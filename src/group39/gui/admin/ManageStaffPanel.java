@@ -14,7 +14,7 @@ import java.util.Locale;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 
-/** Administrator view of instructor, facilities and attendance accounts. */
+// Allows the administrator to manage staff accounts
 public class ManageStaffPanel extends JPanel {
     static final List<Role> STAFF_ROLES = List.of(
             Role.INSTRUCTOR, Role.FACILITIES_OFFICER, Role.ATTENDANCE_OFFICER);
@@ -56,12 +56,14 @@ public class ManageStaffPanel extends JPanel {
         return table.getModel().getValueAt(modelRow, 0).toString();
     }
 
+    // Retrieves manageable staff accounts and filters them by keyword
     private List<Object[]> loadRows(String keyword) {
         String query = keyword.trim().toLowerCase(Locale.ROOT);
         List<Object[]> rows = new ArrayList<>();
         try {
             for (Role role : STAFF_ROLES) {
                 for (User user : users.findByRole(role)) {
+                    // Displays discipline only for instructor accounts
                     String discipline = user instanceof Instructor instructor
                             ? instructor.getDiscipline().name().replace('_', ' ') : "-";
                     String[] row = { user.getUserId(), user.getFullName(), role.getDisplayName(),
@@ -99,7 +101,7 @@ public class ManageStaffPanel extends JPanel {
             Dialogs.error(this, "Unable to open staff account: " + ex.getMessage());
         }
     }
-
+    // Reuses the same editor dialog for adding and updating staff
     private void openEditor(Staff staff) {
         StaffEditorDialog editor = new StaffEditorDialog(
                 SwingUtilities.getWindowAncestor(this), users, staff);
@@ -109,6 +111,7 @@ public class ManageStaffPanel extends JPanel {
         }
     }
 
+    // Deactivates the staff account without removing its record
     private void onDelete(String selectedId) {
         try {
             users.deactivateStaff(selectedId);

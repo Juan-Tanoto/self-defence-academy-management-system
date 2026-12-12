@@ -1,5 +1,6 @@
 package group39.model;
 
+// Defines the available user roles and their display names
 public enum Role {
     MANAGER("Manager"),
     ADMINISTRATOR("Administrator"),

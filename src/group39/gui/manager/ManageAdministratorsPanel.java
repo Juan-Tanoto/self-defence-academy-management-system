@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import javax.swing.SwingUtilities;
 
-/** Manager's account table. Editing uses the existing Administrator form. */
+// Allows the manager to manage administrator accounts
 public class ManageAdministratorsPanel extends JPanel {
     private final UserService users = new UserService();
 
@@ -28,6 +28,7 @@ public class ManageAdministratorsPanel extends JPanel {
         refresh();
     }
 
+    // Reloads the table based on the current search keyword
     private void refresh() {
         List<Object[]> rows = loadRows(searchField.getText());
         javax.swing.table.DefaultTableModel model =
@@ -44,10 +45,12 @@ public class ManageAdministratorsPanel extends JPanel {
             Dialogs.error(this, "Please select a record first.");
             return null;
         }
+        // Converts the selected row index to account for table sorting
         int modelRow = table.convertRowIndexToModel(viewRow);
         return table.getModel().getValueAt(modelRow, 0).toString();
     }
 
+    // Retrieves administrator accounts and filters them by keyword
     private List<Object[]> loadRows(String keyword) {
         List<Object[]> rows = new ArrayList<>();
         String search = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
@@ -89,6 +92,7 @@ public class ManageAdministratorsPanel extends JPanel {
         }
     }
 
+    // Reuses the same editor dialog for adding and updating administrators
     private void openEditor(Administrator existing) {
         AdministratorEditorDialog editor = new AdministratorEditorDialog(
                 SwingUtilities.getWindowAncestor(this), existing);
@@ -97,7 +101,8 @@ public class ManageAdministratorsPanel extends JPanel {
             refresh();
         }
     }
-
+    
+    // Deactivates the account without permanently removing its record
     private void onDelete(String selectedId) {
         try {
             users.deactivateAdministrator(selectedId);

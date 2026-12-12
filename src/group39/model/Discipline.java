@@ -1,7 +1,6 @@
 package group39.model;
 
-// Person D — shared discipline enum.
-
+// Defines the available martial art disciplines
 public enum Discipline {
     KARATE,
     JUDO,

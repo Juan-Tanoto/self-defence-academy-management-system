@@ -7,7 +7,7 @@ import java.awt.BorderLayout;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-/** Manager navigation with an editable Swing form. */
+// Provides navigation between manager features
 public class ManagerDashboard extends JFrame {
     private final Manager user;
 
@@ -18,9 +18,12 @@ public class ManagerDashboard extends JFrame {
         userLabel.setText(user.getFullName());
         setSize(1000, 650);
         setLocationRelativeTo(null);
+
+        // Displays Manage Administrators as the default page
         showPanel(new ManageAdministratorsPanel());
     }
 
+    // Replaces the current content panel without reopening the dashboard
     private void showPanel(JPanel panel) {
         contentPanel.removeAll();
         contentPanel.add(panel, BorderLayout.CENTER);

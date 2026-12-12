@@ -1,6 +1,6 @@
 package group39.model;
 
-// Person D — shared account status enum.
+// Defines the available account statuses
 public enum AccountStatus {
     ACTIVE,
     INACTIVE

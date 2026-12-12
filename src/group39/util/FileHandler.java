@@ -11,12 +11,13 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Centralised UTF-8 access to text files stored in the project's data folder. */
+// Manages reading and writing of text files
 public final class FileHandler {
     public static final String DATA_DIR = "data";
 
     private FileHandler() { }
 
+    // Creates the data file with a header if it does not exist or is empty
     public static void ensureFile(String fileName, String header) {
         Path path = resolve(fileName);
         try {
@@ -30,7 +31,7 @@ public final class FileHandler {
         }
     }
 
-    /** Returns data records only; the header and blank lines are omitted. */
+    // Reads all records while skipping the header and blank lines
     public static List<String> readLines(String fileName) {
         Path path = resolve(fileName);
         try {
@@ -51,6 +52,7 @@ public final class FileHandler {
         }
     }
 
+    // Rewrites the entire file with its header and updated records
     public static void writeAll(String fileName, String header, List<String> lines) {
         Path path = resolve(fileName);
         try {
@@ -71,6 +73,7 @@ public final class FileHandler {
         }
     }
 
+    // Appends a new record without overwriting existing records
     public static void appendLine(String fileName, String line) {
         Path path = resolve(fileName);
         if (line == null || line.trim().isEmpty() || line.contains("\n") || line.contains("\r")) {
@@ -97,7 +100,8 @@ public final class FileHandler {
             throw new UncheckedIOException("Unable to append to data file " + fileName + ".", ex);
         }
     }
-
+    
+    // Validates the file name and resolves its path within the data folder
     private static Path resolve(String fileName) {
         if (fileName == null || fileName.trim().isEmpty()) {
             throw new IllegalArgumentException("File name is required.");

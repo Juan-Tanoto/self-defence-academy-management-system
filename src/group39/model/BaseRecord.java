@@ -1,5 +1,6 @@
 package group39.model;
 
+// Abstract base class for all record models in the system
 public abstract class BaseRecord {
     private final String id;
     
@@ -11,5 +12,6 @@ public abstract class BaseRecord {
         return id;
     }
     
+    // Converts the record into a formatted line for txt file
     public abstract String toFileLine();
 }

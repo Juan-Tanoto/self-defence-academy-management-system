@@ -16,13 +16,16 @@ public class Instructor extends Staff {
 
     public Discipline getDiscipline() { return discipline; }
     public void setDiscipline(Discipline discipline) { this.discipline = discipline; }
-    @Override public Role getRole() { return Role.INSTRUCTOR; }
+    @Override 
+    public Role getRole() { return Role.INSTRUCTOR; }
 
-    @Override public void openDashboard() {
+    @Override 
+    public void openDashboard() {
         new InstructorDashboard(this).setVisible(true);
     }
 
-    @Override public String toFileLine() {
+    @Override 
+    public String toFileLine() {
         return String.join("|", getId(), getUsername(), getPassword(), getFullName(),
                 getRole().name(), getPhone(), getEmail(), discipline.name(), getStatus().name(),
                 DateUtil.formatDate(getCreatedDate()));

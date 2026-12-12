@@ -8,7 +8,7 @@ import java.awt.Window;
 import java.awt.event.ActionEvent;
 import javax.swing.JDialog;
 
-/** Modal NetBeans JDialog Form used for adding and updating administrator accounts. */
+// Reusable dialog for adding and updating administrator accounts
 public class AdministratorEditorDialog extends JDialog {
     private final Administrator existing;
     private final UserService userService;
@@ -22,6 +22,8 @@ public class AdministratorEditorDialog extends JDialog {
         initComponents();
         getRootPane().setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 18, 14, 18));
         setResizable(false);
+
+        // Fills the form with existing account details when updating
         if (existing != null) {
             usernameField.setText(existing.getUsername());
             fullNameField.setText(existing.getFullName());
@@ -37,8 +39,11 @@ public class AdministratorEditorDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    public boolean isSaved() { return saved; }
+    public boolean isSaved() { 
+        return saved; 
+    }
 
+    // Collects form inputs and saves the account through UserService
     private void saveAdministrator(ActionEvent evt) {
         String username = usernameField.getText();
         String password = new String(passwordField.getPassword());
@@ -46,6 +51,7 @@ public class AdministratorEditorDialog extends JDialog {
         String phone = phoneField.getText();
         String email = emailField.getText();
         try {
+            // Determines whether to create or update an administrator
             if (existing == null) {
                 userService.addAdministrator(username, password, fullName, phone, email);
                 Dialogs.success(this, "Administrator added successfully.");

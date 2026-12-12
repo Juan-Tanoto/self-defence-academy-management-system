@@ -3,7 +3,7 @@ package group39.model;
 import group39.util.DateUtil;
 import java.time.LocalDate;
 
-/** Shared account data. Concrete subclasses define the role and dashboard. */
+// Abstract superclass for all user accounts in the system
 public abstract class User extends BaseRecord {
     private String username;
     private String password;
@@ -24,11 +24,11 @@ public abstract class User extends BaseRecord {
         this.status = status;
         this.createdDate = createdDate;
     }
-
+    // Abstract methods implemented by each user subclass
     public abstract Role getRole();
     public abstract void openDashboard();
 
-    /** Converts a users.txt row to the correct concrete user class. */
+    // Converts a record from users.txt into the appropriate user object
     public static User fromFileLine(String line) {
         String[] parts = parseParts(line, null);
         Role role;
@@ -47,7 +47,8 @@ public abstract class User extends BaseRecord {
             default: throw new IllegalArgumentException("Unsupported user role.");
         }
     }
-
+    
+    // Splits and validates the stored user record
     static String[] parseParts(String line, Role expectedRole) {
         if (line == null) throw new IllegalArgumentException("User record is required.");
         String[] parts = line.split("\\|", -1);
@@ -55,6 +56,8 @@ public abstract class User extends BaseRecord {
         if (expectedRole != null && !expectedRole.name().equals(parts[4])) {
             throw new IllegalArgumentException("Invalid " + expectedRole.getDisplayName() + " role.");
         }
+
+        // Checks required fields while excluding the discipline field
         for (int i : new int[]{0, 1, 2, 3, 4, 5, 6, 8, 9}) {
             if (parts[i].trim().isEmpty()) throw new IllegalArgumentException("User record contains an empty required field.");
         }
@@ -73,6 +76,7 @@ public abstract class User extends BaseRecord {
         return DateUtil.parseDate(value);
     }
 
+    //Getters
     public String getUsername() { return username; }
     public String getPassword() { return password; }
     public String getFullName() { return fullName; }
@@ -82,6 +86,7 @@ public abstract class User extends BaseRecord {
     public LocalDate getCreatedDate() { return createdDate; }
     public String getUserId() { return getId(); }
 
+    //Setters
     public void setUsername(String username) { this.username = username; }
     public void setPassword(String password) { this.password = password; }
     public void setFullName(String fullName) { this.fullName = fullName; }
